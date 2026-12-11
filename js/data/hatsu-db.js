@@ -744,9 +744,22 @@ window.statusAuraViva = function (h) {
     }
     const i0 = Math.max(0, T.indexOf(base.dado));
     const dado = T[Math.min(i0 + passos, T.length - 1)];
+    /* a) Portais × b) Criaturas/Objetos — o livro oferece as duas na 1ª compra e o app
+       só conhecia a (b), por isso toda Aura Viva abria ficha de constructo.
+       Portal é indestrutível por padrão: não tem CA, nem PV, nem dano próprio. Devolver
+       pv: 0 e ca: 0 aqui faz as contribuições sumirem dos cálculos de PV e CA sem tocar
+       em nenhum deles — eles já somam `_av.pv` e `_av.ca`.
+       O que sobra do constructo é o registro (nome e imagem, para o portal aparecer na
+       mesa) e o ataque: as massas rolam 1d20 e usam o acerto do usuário, porque o
+       jogador pode comprar dano de saída do portal. */
+    const portal = sc['em_e1_tipo'] === 'portal';
     return {
-        copias: copias, massas: massas, passos: passos, escolhas: escolhas,
-        dado: dado, pv: window.dadoCheio(dado), ca: base.ca,
+        copias: copias, massas: massas, passos: passos, escolhas: escolhas, portal: portal,
+        dado: dado, pv: portal ? 0 : window.dadoCheio(dado), ca: portal ? 0 : base.ca,
+        // Guarda o que o dado VALERIA, para a tela poder explicar o que o portal deixa de lado.
+        pvSeCriatura: window.dadoCheio(dado), caSeCriatura: base.ca,
+        // 1ª compra sem a escolha a)/b) feita: o criador avisa.
+        semTipo: !sc['em_e1_tipo'],
         // Quantas cópias ainda não têm escolha marcada — o criador avisa.
         semEscolha: escolhas.filter(function (e) { return !e; }).length,
     };

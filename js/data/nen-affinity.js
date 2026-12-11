@@ -365,8 +365,17 @@ window.calcAuraCost = function(hb) {
         if (_gen.custo) custo -= _gen.custo * 5;
     }
 
-    // rg_p8: Local/Condição Específica — reduz à metade (mínimo 5%)
-    if (allR.includes('rg_p8')) custo = Math.max(5, Math.floor(custo / 2));
+    /* rg_p8: Local/Condição Específica — reduz à metade (mínimo 5%).
+       É a única restrição que pode ser comprada mais de uma vez, uma por condição, e o
+       benefício ACUMULA (decisão do Lucas em 11/12): duas condições dividem duas vezes,
+       três dividem três. O piso de 5% continua valendo no fim, então na prática o
+       acúmulo para de render quando chega lá.
+       As cópias são entradas DUPLICADAS no array (`['rg_p8','rg_p8']`), não `rg_p8#1`:
+       assim todo laço que procura o id no banco de restrições continua achando, e o
+       `includes('rg_p8')` de fichas antigas continua verdadeiro. O texto de cada cópia
+       vive em specialChoices['rg_p8'], ['rg_p8#1'], … (ver chaveCopia). */
+    const _p8 = allR.filter(function (id) { return id === 'rg_p8'; }).length;
+    for (let _i = 0; _i < _p8; _i++) custo = Math.max(5, Math.floor(custo / 2));
 
     // O custo de aura só existe em incrementos de 5% — qualquer redução que não preserve isso
     // (ex: rg_p8 dividindo por 2) precisa ser arredondada pro múltiplo de 5 mais próximo.

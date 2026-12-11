@@ -2735,12 +2735,30 @@ function renderHatsuDetail(container) {
 
         const _periciaTipos = CDB.PERICIA_TIPOS || [];
         const _periciaSlots = CDB.PERICIA_SLOTS || 5;
+        // Lido aqui, no escopo da cópia, para o cabeçalho e o aviso do portal.
+        const _avCard = window.statusAuraViva ? window.statusAuraViva(h) : null;
 
+        /* Aura Viva na opção a) Portais: o card CONTINUA, porque é dele que saem o nome e a
+           imagem que vão para a mesa — foi o pedido do Lucas. O que muda é o cabeçalho e um
+           aviso dizendo a verdade sobre os campos mecânicos, que para um portal não valem:
+           ele é indestrutível, não tem CA nem PV (o statusAuraViva já devolve 0 nos dois) e
+           não tem dano próprio. As massas seguem rolando 1d20 com o acerto do usuário,
+           porque o jogador pode comprar dano de saída.
+           Esconder os blocos mecânicos exigiria quebrar este template de ~200 linhas em
+           função própria: os blocos têm templates aninhados em vários níveis, e envolvê-los
+           num condicional aqui exigiria escapar backtick dentro de backtick. Fica como
+           refactor próprio, não enfiado neste patch. */
+        const _avPortal = !!(_avCard && _avCard.portal);
         constructoCardHtml += `<div style="background:#0d1117;border:1px solid ${tc}33;border-radius:12px;padding:14px;margin-bottom:20px">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-                <span style="font-size:14px">🐣</span>
-                <span style="font-size:10px;font-weight:900;color:#e5e7eb;text-transform:uppercase;letter-spacing:2px">Ficha do Constructo${_totalCopias > 1 ? ` #${_c + 1}` : ''}</span>
+                <span style="font-size:14px">${_avPortal ? '🌀' : '🐣'}</span>
+                <span style="font-size:10px;font-weight:900;color:#e5e7eb;text-transform:uppercase;letter-spacing:2px">${_avPortal ? 'Portal' : 'Ficha do Constructo'}${_totalCopias > 1 ? ` #${_c + 1}` : ''}</span>
             </div>
+            ${_avPortal ? `<div style="font-size:9px;line-height:1.45;color:#93c5fd;background:#1e3a8a22;border:1px solid #3b82f633;border-radius:8px;padding:8px 10px;margin-bottom:12px">
+                <b>Portal (opção a).</b> Indestrutível por padrão: CA, PV e dano próprio não se aplicam — os campos abaixo ficam em zero.
+                O que vale aqui é o <b>nome e a imagem</b>, que o portal leva para o mapa da mesa. O alcance é o que este Hatsu comprou.
+                As massas ainda rolam 1d20 usando o seu acerto, porque você pode comprar dano de saída do portal.
+            </div>` : ''}
 
             <div style="display:flex;gap:10px;margin-bottom:12px;align-items:flex-start">
                 <div onclick="event.stopPropagation();document.getElementById('constructo-img-${idx}-${_c}').click()" title="Clique para enviar uma imagem" style="width:56px;height:56px;border-radius:10px;border:1px ${cst.imagemUrl ? 'solid ' + tc + '44' : 'dashed #374151'};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;position:relative;overflow:hidden;background-color:#0a0f1a;${cst.imagemUrl ? `background-image:url('${escAttr(cst.imagemUrl)}');background-size:cover;background-position:${(cst.imagePosition||{x:50,y:50}).x}% ${(cst.imagePosition||{x:50,y:50}).y}%;` : ''}">
@@ -3504,14 +3522,36 @@ function renderHatsuDetail(container) {
     };
 
     const rHtml = restricoesSel.length
-        ? restricoesSel.map(r => {
+        ? restricoesSel.map((r, _ri) => {
             const p = palBadge[r.grupo] || palBadge.categoria;
             const sc = h.specialChoices || {};
+            /* rg_p8 é a única restrição repetível, e as cópias são entradas duplicadas na
+               lista — então ela aparece aqui uma vez POR CONDIÇÃO, que é o que se quer.
+               O índice da cópia sai de quantas vieram antes desta, e é ele que escolhe a
+               chave do texto: 'rg_p8', 'rg_p8#1', … */
+            const _p8i = r.id === 'rg_p8'
+                ? restricoesSel.slice(0, _ri).filter(x => x.id === 'rg_p8').length : 0;
+            const _p8k = window.chaveCopia ? window.chaveCopia('rg_p8', _p8i) : (_p8i ? 'rg_p8#' + _p8i : 'rg_p8');
+            const _p8tot = restricoesSel.filter(x => x.id === 'rg_p8').length;
             const isPure = h.pureRestrictions && h.pureRestrictions[r.id];
             const PURE_PN = { leve:1, moderada:2, pesada:3, extrema:4 };
             const purePn = PURE_PN[r.peso] || 0;
             let specialDetail = '';
-            if (r.id === 'rg_p8' && sc.rg_p8) specialDetail = `<div style="margin-top:6px;font-size:9px;font-weight:700;color:#4ade80;padding:4px 8px;background:#4ade8018;border-radius:6px">📍 ${sc.rg_p8}</div>`;
+            if (r.id === 'rg_p8' && sc[_p8k]) {
+                /* O "@" é declarativo: destaca o nome do efeito ou restrição que o jogador
+                   vinculou, sem condicionar cálculo nenhum — a restrição vale para o Hatsu
+                   todo. O destaque casa pelos NOMES deste Hatsu, não por regex de palavra,
+                   porque nome com espaço ("Aura Viva") não casaria. */
+                const _nomes = [].concat(
+                    efeitosSel.map(e => e.nome), restricoesSel.map(x => x.nome)
+                ).filter(Boolean).sort((a, b) => b.length - a.length);
+                let _txt = String(sc[_p8k]).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+                _nomes.forEach(nm => {
+                    const _nmE = nm.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+                    _txt = _txt.split('@' + _nmE).join('<span style="background:#1e3a8a44;border:1px solid #3b82f655;color:#93c5fd;border-radius:999px;padding:1px 6px;font-weight:900">@' + _nmE + '</span>');
+                });
+                specialDetail = `<div style="margin-top:6px;font-size:9px;font-weight:700;color:#4ade80;padding:4px 8px;background:#4ade8018;border-radius:6px">📍 ${_p8tot > 1 ? `<span style="color:#6b7280">Condição ${_p8i + 1}/${_p8tot} · </span>` : ''}${_txt}</div>`;
+            }
             if (r.id === 'rg_m8' && sc.rg_m8) specialDetail = `<div style="margin-top:6px;font-size:9px;font-weight:700;color:#fbbf24;padding:4px 8px;background:#fbbf2418;border-radius:6px">🩸 Condição Média: ${sc.rg_m8}</div>`;
             if (r.id === 'rg_e5') {
                 const _nivelAtivo = window.calcJuramentoImutavelNivelAtivo ? window.calcJuramentoImutavelNivelAtivo(h) : null;
