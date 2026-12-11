@@ -436,14 +436,44 @@ function renderHatsuCreator(container) {
             if (sel && !isPure) specialInputHtml += window._hGrauGenericoPicker(item.id, hb, p.bs);
             if (sel && !isPure) specialInputHtml += window._hGrauDirigidoPicker(item.id, hb, p.bs);
             if (sel && item.id === 'rg_p8') {
-                var currentVal = (hb && hb.specialChoices && hb.specialChoices['rg_p8']) || '';
-                specialInputHtml = '<div style="margin-top:8px" onclick="event.stopPropagation()">'
-                    + '<div style="font-size:8px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">📍 Especifique o local ou condição:</div>'
-                    + '<input type="text" value="' + currentVal.replace(/"/g,'&quot;') + '" placeholder="Ex: Sob a chuva, No topo de uma montanha..."'
-                    + ' onchange="window._hSetSpecialChoice(\'rg_p8\', this.value)"'
-                    + ' oninput="window._hSetSpecialText(\'rg_p8\', this.value);this.style.borderColor=this.value?\'#4ade80\':\'#374151\'"'
-                    + ' style="width:100%;box-sizing:border-box;background:#0a0f1a;border:1.5px solid ' + (currentVal ? '#4ade80' : '#374151') + ';border-radius:8px;padding:8px 10px;color:#fff;font-size:10px;outline:none;transition:border-color .15s">'
-                    + (currentVal ? '<div style="font-size:8px;color:#4ade80;margin-top:4px">✓ ' + currentVal + '</div>' : '<div style="font-size:8px;color:#f87171;margin-top:4px">⚠ Campo obrigatório para finalizar</div>')
+                /* A ÚNICA restrição repetível: uma compra por condição. As cópias são
+                   entradas duplicadas em hb.rg (ver o comentário em nen-affinity.js), e o
+                   texto de cada uma vive em specialChoices['rg_p8'], ['rg_p8#1'], …
+                   O "@" é DECLARATIVO: o chip insere @Nome no texto e o cartão do Hatsu
+                   destaca. Ele não condiciona o cálculo de nenhum efeito — a restrição
+                   vale para o Hatsu TODO, como sempre valeu (decisão do Lucas em 11/12). */
+                var _p8n = (hb.rg || []).filter(function (x) { return x === 'rg_p8'; }).length;
+                var _p8nomes = window._hNomesDoHatsu ? window._hNomesDoHatsu(hb) : [];
+                specialInputHtml = '<div style="margin-top:8px" onclick="event.stopPropagation()">';
+                for (var _p8i = 0; _p8i < Math.max(1, _p8n); _p8i++) {
+                    var _p8k = window.chaveCopia ? window.chaveCopia('rg_p8', _p8i) : (_p8i ? 'rg_p8#' + _p8i : 'rg_p8');
+                    var _p8v = (hb.specialChoices && hb.specialChoices[_p8k]) || '';
+                    specialInputHtml += '<div style="' + (_p8i ? 'margin-top:8px;padding-top:8px;border-top:1px dashed #37415188;' : '') + '">'
+                        + '<div style="font-size:8px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">'
+                        + '📍 Condição ' + (_p8i + 1) + (_p8n > 1 ? ' de ' + _p8n : '') + '</div>'
+                        + '<input type="text" value="' + _p8v.replace(/"/g, '&quot;') + '" placeholder="Ex: Sob a chuva, No topo de uma montanha..."'
+                        + ' onchange="window._hSetSpecialChoice(\'' + _p8k + '\', this.value)"'
+                        + ' oninput="window._hSetSpecialText(\'' + _p8k + '\', this.value);this.style.borderColor=this.value?\'#4ade80\':\'#374151\'"'
+                        + ' style="width:100%;box-sizing:border-box;background:#0a0f1a;border:1.5px solid ' + (_p8v ? '#4ade80' : '#374151') + ';border-radius:8px;padding:8px 10px;color:#fff;font-size:11px">'
+                        + (_p8v ? '<div style="font-size:8px;color:#4ade80;margin-top:4px">✓ ' + _p8v.replace(/</g, '&lt;') + '</div>'
+                                : '<div style="font-size:8px;color:#f87171;margin-top:4px">⚠ Campo obrigatório.</div>');
+                    if (_p8nomes.length) {
+                        specialInputHtml += '<div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'
+                            + '<span style="font-size:8px;color:#6b7280">Vincular com @:</span>'
+                            + _p8nomes.map(function (nm) {
+                                return '<button onclick="event.stopPropagation();window._hRgP8Mencao(' + _p8i + ',\''
+                                    + nm.replace(/'/g, "\\'") + '\')" style="font-size:8px;padding:3px 7px;border-radius:999px;border:1px solid #3b82f655;background:#1e3a8a22;color:#93c5fd;cursor:pointer">@'
+                                    + nm.replace(/</g, '&lt;') + '</button>';
+                            }).join('')
+                            + '</div>';
+                    }
+                    specialInputHtml += '</div>';
+                }
+                specialInputHtml += '<div style="margin-top:9px;display:flex;gap:5px">'
+                    + '<button onclick="event.stopPropagation();window._hRgP8Add()" style="flex:1;font-size:9px;font-weight:900;padding:6px;border-radius:8px;border:1.5px solid #4ade8066;background:#4ade8018;color:#4ade80;cursor:pointer">+ outra condição</button>'
+                    + (_p8n > 1 ? '<button onclick="event.stopPropagation();window._hRgP8Del()" style="flex:1;font-size:9px;font-weight:900;padding:6px;border-radius:8px;border:1.5px solid #f8717166;background:#f8717118;color:#f87171;cursor:pointer">− remover a última</button>' : '')
+                    + '</div>'
+                    + '<div style="font-size:8px;color:#6b7280;margin-top:5px">Cada condição divide o custo de aura pela metade de novo, com piso de 5%.</div>'
                     + '</div>';
             }
             // Special: rg_v10 Zetsu por Falha — choose rodadas and alcance/area
@@ -1482,6 +1512,32 @@ function renderHatsuCreator(container) {
                     const _copR = [].concat(hb.eg || [], hb.ec || []).filter(function (x) { return x === item.id; }).length;
                     const _kR = function (i) { return i > 0 ? (item.id + '#' + i) : item.id; };
                     let _blocosR = '';
+                    /* Aura Viva: a 1ª compra escolhe a) Portais ou b) Criaturas/Objetos — é a
+                       escolha do livro que o app nunca perguntava, e por isso toda Aura Viva
+                       abria ficha de constructo. Fica FORA do laço por cópia: o tipo é do
+                       efeito, não de cada compra, e as compras seguintes continuam somando
+                       massa ou grau para os dois tipos. */
+                    if (item.id === 'em_e1') {
+                        const _tp = specialChoices['em_e1_tipo'] || '';
+                        const _OP = [['portal', 'a) Portais'], ['criatura', 'b) Criaturas/Objetos']];
+                        _blocosR += '<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed ' + color + '33">'
+                            + '<div style="font-size:8px;font-weight:700;color:#9ca3af;margin-bottom:4px">O que as massas de aura são?</div>'
+                            + '<div style="display:flex;gap:5px">'
+                            + _OP.map(function (o) {
+                                const act = _tp === o[0];
+                                return '<button onclick="event.stopPropagation();window._hSetSpecialChoice(\'em_e1_tipo\',\'' + o[0] + '\')"'
+                                    + ' style="flex:1;padding:7px 6px;border-radius:8px;font-size:9px;font-weight:900;cursor:pointer;text-align:center;border:1.5px solid '
+                                    + (act ? color : '#374151') + ';background:' + (act ? color + '22' : 'transparent')
+                                    + ';color:' + (act ? color : '#9ca3af') + '">' + (act ? '✓ ' : '') + o[1] + '</button>';
+                            }).join('')
+                            + '</div>'
+                            + (_tp === 'portal'
+                                ? '<div style="font-size:8px;color:#4ade80;margin-top:4px">✓ Portais: indestrutíveis, sem CA, PV nem dano próprio. O alcance é o que o Hatsu comprou. Guarda nome e imagem para a mesa, e as massas ainda rolam 1d20 usando o seu acerto.</div>'
+                                : _tp === 'criatura'
+                                ? '<div style="font-size:8px;color:#4ade80;margin-top:4px">✓ Criaturas/Objetos médios: CA 10, PV e dano pelo dado.</div>'
+                                : '<div style="font-size:8px;color:#f87171;margin-top:4px">⚠ Escolha a) ou b).</div>')
+                            + '</div>';
+                    }
                     // 'pulaPrimeira': a 1ª compra é a base do efeito e não tem escolha.
                     const _iniR = _cfg.pulaPrimeira ? 1 : 0;
                     if (_cfg.pulaPrimeira && _copR <= 1) _blocosR = '<div style="font-size:8px;color:#6b7280">A primeira compra é a base. A escolha aparece a partir da segunda.</div>';
@@ -3882,6 +3938,59 @@ window._hToggleModoRestricao = function(chave, nomeRestricao) {
     const i = atual.indexOf(nomeRestricao);
     if (i >= 0) atual.splice(i, 1); else atual.push(nomeRestricao);
     hb.specialChoices[chave] = atual;
+    renderHatsuInPlace();
+};
+/* ─────────── Local/Condição Específica (rg_p8): cópias e o "@" ───────────
+   A restrição é a única repetível, uma compra por condição. As cópias são entradas
+   DUPLICADAS em hb.rg, e não `rg_p8#1`: 89 pontos do projeto leem essas listas e
+   procuram o id no banco de restrições, e um `rg_p8#1` não seria encontrado em
+   nenhum deles — o P.N e o peso da cópia sumiriam da conta. Duplicata simples é
+   invisível para todos eles. É o mesmo desenho que o `re_e2` já usa para efeitos.
+   `rg_p8` não tem campo `peso`, então cai no default 'leve': duplicar não mexe em
+   numPesadas nem em hasExtrema. Conferido antes de escolher este caminho. */
+window._hNomesDoHatsu = function (hb) {
+    if (!hb) return [];
+    const db = [];
+    const g = window.HATSU_DB || {};
+    (((g.geral || {}).efeitos) || []).forEach(function (e) { db.push(e); });
+    (((g.geral || {}).restricoes) || []).forEach(function (r) { db.push(r); });
+    Object.values(g.categorias || {}).forEach(function (c) {
+        ((c || {}).efeitos || []).forEach(function (e) { db.push(e); });
+        ((c || {}).restricoes || []).forEach(function (r) { db.push(r); });
+    });
+    const ids = [].concat(hb.eg || [], hb.ec || [], hb.rg || [], hb.rc || []);
+    const out = [];
+    ids.forEach(function (id) {
+        if (id === 'rg_p8') return;                  // não se vincula a si mesma
+        const it = db.filter(function (x) { return x.id === id; })[0];
+        if (it && it.nome && out.indexOf(it.nome) < 0) out.push(it.nome);
+    });
+    return out;
+};
+window._hRgP8Add = function () {
+    const hb = state.hatsuBuilder; if (!hb) return;
+    if (!Array.isArray(hb.rg)) hb.rg = [];
+    if (hb.rg.indexOf('rg_p8') < 0) return;          // só repete o que já foi comprado
+    hb.rg.push('rg_p8');
+    renderHatsuInPlace();
+};
+window._hRgP8Del = function () {
+    const hb = state.hatsuBuilder; if (!hb) return;
+    const n = (hb.rg || []).filter(function (x) { return x === 'rg_p8'; }).length;
+    if (n <= 1) return;                              // a última sai pelo toggle da restrição
+    hb.rg.splice(hb.rg.lastIndexOf('rg_p8'), 1);
+    // O texto da cópia removida vai junto: deixá-lo ressuscitaria numa recompra.
+    if (hb.specialChoices) delete hb.specialChoices[window.chaveCopia('rg_p8', n - 1)];
+    renderHatsuInPlace();
+};
+window._hRgP8Mencao = function (i, nome) {
+    const hb = state.hatsuBuilder; if (!hb) return;
+    if (!hb.specialChoices) hb.specialChoices = {};
+    const k = window.chaveCopia('rg_p8', i);
+    const atual = String(hb.specialChoices[k] || '');
+    const marca = '@' + nome;
+    if (atual.indexOf(marca) >= 0) return;           // não duplica o mesmo vínculo
+    hb.specialChoices[k] = (atual ? atual.replace(/\s*$/, '') + ' ' : '') + marca;
     renderHatsuInPlace();
 };
 window._hSetSpecialText = function(id, val) {
