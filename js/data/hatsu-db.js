@@ -946,10 +946,13 @@ window.repartirCaDivisao = function (total) {
 //   modo  'fundir' | 'dividir' | null (nenhum)
 //   alvo  'dano' | 'acerto'  — onde entra o grau/passo
 //   folga 0 | 1 — qual das duas metades fica com o ponto de CA que sobra
-// `copias` é quantas fichas de constructo o Hatsu tem hoje: fundir exige duas,
+// `copias` é quantas fichas de constructo o Hatsu tem hoje: fundir exige duas POR fusão,
 // dividir exige uma. Um modo impossível é tratado como desligado, para que uma
 // ficha salva não mostre número que não vale.
-window.statusFusaoDivisao = function (h, copias) {
+// `tetoGraus` é o teto do nível para o grau da fusão, já descontado do que o dano do Hatsu
+// gastou (quem calcula é ataqueDoConstructo). Omitido = sem teto, para não quebrar chamador
+// que só quer saber o modo.
+window.statusFusaoDivisao = function (h, copias, tetoGraus) {
     const compras = window.comprasFusaoDivisao(h);
     if (!compras) return null;
     const n = Math.max(1, parseInt(copias) || 1);
@@ -957,16 +960,35 @@ window.statusFusaoDivisao = function (h, copias) {
     let modo = (fd.modo === 'fundir' || fd.modo === 'dividir') ? fd.modo : null;
     if (modo === 'fundir' && n < 2) modo = null;
     if (modo === 'dividir' && n > 1) modo = null;
+    // rev. 11/12 — EMPARELHAMENTO. Cada fusão consome DUAS criaturas. Antes bastavam duas no
+    // total para TODAS as compras valerem: 7 compras davam +7 de grau e +70 PV com as mesmas
+    // duas criaturas. Agora vale o número de PARES, então 7 fusões exigem 14 criaturas e a
+    // compra sem par fica ociosa — declarada em comprasOciosas para a ficha poder avisar.
+    const pares = Math.floor(n / 2);
+    const efetivas = modo === 'fundir' ? Math.min(compras, pares) : 0;
+    // rev. 11/12 — TETO. O grau da fusão é Grau de Potência e obedece ao teto do nível como
+    // o dano e a CD. O excedente fica reservado e entra sozinho quando o teto do nível subir.
+    const teto = (tetoGraus === undefined || tetoGraus === null) ? Infinity : tetoGraus;
+    let grausFundir = efetivas * window.FUSAO_GRAUS_POR_COMPRA;
+    let grausReservados = 0;
+    if (teto !== Infinity && grausFundir > teto) {
+        grausReservados = grausFundir - teto;
+        grausFundir = teto;
+    }
     return {
         compras: compras,
+        comprasEfetivas: efetivas,
+        comprasOciosas: modo === 'fundir' ? Math.max(0, compras - efetivas) : 0,
+        pares: pares,
+        grausReservados: grausReservados,
         modo: modo,
         alvo: fd.alvo === 'acerto' ? 'acerto' : 'dano',
         folga: (parseInt(fd.folga) || 0) === 1 ? 1 : 0,
         podeFundir: n >= 2,
         podeDividir: n === 1,
-        // Fundindo acumula por compra; dividindo é sempre uma divisão só.
-        pv: modo === 'fundir' ? compras * window.FUSAO_PV_POR_COMPRA : 0,
-        graus: modo === 'fundir' ? compras * window.FUSAO_GRAUS_POR_COMPRA
+        // Fundindo acumula por FUSÃO EFETIVA (par de criaturas); dividindo é uma divisão só.
+        pv: modo === 'fundir' ? efetivas * window.FUSAO_PV_POR_COMPRA : 0,
+        graus: modo === 'fundir' ? grausFundir
              : (modo === 'dividir' ? -1 : 0),
         caPenalidade: window.repartirCaDivisao(window.DIVISAO_CA_PENALIDADE),
     };

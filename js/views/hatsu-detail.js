@@ -307,8 +307,11 @@ window.CATEGORIA_CARACTERISTICAS_GRAU = {
 
 // Características SEM teto: a regra não define limite para elas, então o Grau investido
 // vale inteiro e nenhum excedente fica "em espera".
-// Acerto entrou aqui: efeitos e restrições que o concedem apenas SOMAM, sem teto.
-window.CARACTERISTICAS_SEM_TETO = ['atributos', 'custo', 'alvos', 'acerto'];
+// rev. 11/12 — Acerto e Atributos SAÍRAM desta lista: a regra dá teto aos dois. Sobraram
+// a Redução de Custo (Grau que todas as categorias podem comprar, logo peculiar a todas) e
+// o Número de Alvos (que praticamente só a Manipulação tem, já que por padrão todo efeito
+// atinge 1 alvo até o jogador comprar área).
+window.CARACTERISTICAS_SEM_TETO = ['custo', 'alvos'];
 
 // Rótulo legível de cada característica, usado nos painéis.
 // CARACTERISTICA_LABEL foi removida em 29/10: ela traduzia chaves internas
@@ -321,7 +324,7 @@ window.CARACTERISTICAS_SEM_TETO = ['atributos', 'custo', 'alvos', 'acerto'];
 // piso de +5 no Grau de Potência, mesmo quando calcMaxGrauPorNivel ainda travaria em +3 (nível 1-2).
 // Fora dessas características (ou fora da categoria), vale o limite normal por nível.
 window.calcMaxGrauPorCaracteristica = function(charLevel, classe, caracteristica) {
-    // Atributos, Redução de Custo e Número de Alvos não têm teto definido na regra.
+    // Redução de Custo e Número de Alvos não têm teto definido na regra.
     if ((window.CARACTERISTICAS_SEM_TETO || []).includes(caracteristica)) return Infinity;
     const base = window.calcMaxGrauPorNivel(charLevel);
     if (base === Infinity) return base;
@@ -1024,6 +1027,23 @@ window.caracteristicasDoConstructo = function (h, c) {
     ).filter(Boolean);
 };
 
+// O teto do nível que o grau da Fusão (rm_e19) respeita. No DANO o degrau se soma ao dado
+// que já carrega o dano do Hatsu — e esse já veio clampado —, então a folga é só o que
+// sobrou do teto de 'dano'. No ACERTO não há nada a repartir: o acertoBonus do Hatsu não
+// chega ao constructo, cuja jogada é atributo + proficiência + grau da fusão e nada mais.
+// A rolagem e o card do constructo passam os dois por aqui, para o botão nunca prometer
+// um número diferente do que vai sair no dado.
+window.tetoGrauFusao = function (char, h, danoGrausGastos) {
+    if (!window.calcMaxGrauPorCaracteristica) return Infinity;
+    const alvo = ((h && h.fusaoDiv) || {}).alvo === 'acerto' ? 'acerto' : 'dano';
+    const teto = window.calcMaxGrauPorCaracteristica(
+        parseInt((char || {}).level) || 1,
+        (h && h.classe) || (char || {}).class || '',
+        alvo);
+    if (teto === Infinity) return Infinity;
+    return alvo === 'dano' ? Math.max(0, teto - (parseInt(danoGrausGastos) || 0)) : teto;
+};
+
 window.ataqueDoConstructo = function (char, h, c, comDanoDoHatsu) {
     const cst = _hCst(h, c);
     const atributos = Object.assign({ FOR: 0, DES: 0, CON: 0, INT: 0, SAB: 0, PRE: 0 }, cst.atributos || {});
@@ -1034,7 +1054,9 @@ window.ataqueDoConstructo = function (char, h, c, comDanoDoHatsu) {
     let dado = (rs && rs.hasBaseDmg && rs.dice) ? rs.dice : '1d6';
     const doHatsu = dado !== '1d6';
     const copias = Math.max(1, (h.efeitos || []).filter(function (id) { return id === 'rm_e2'; }).length);
-    const fd = window.statusFusaoDivisao ? window.statusFusaoDivisao(h, copias) : null;
+    const fd = window.statusFusaoDivisao
+        ? window.statusFusaoDivisao(h, copias, window.tetoGrauFusao(char, h, (rs && rs.danoGraus) || 0))
+        : null;
     let acertoExtra = 0, graus = 0;
     if (fd && fd.modo && fd.graus) {
         if (fd.alvo === 'acerto') {
@@ -2031,9 +2053,12 @@ function renderHatsuDetail(container) {
     // Instâncias e Inclinações: calcBonusAcerto (config.js) vale para o Hatsu e para
     // o ataque com arma, então mora fora deste arquivo. Até aqui o acerto só lia o
     // ACERTO_BNF_MAP (restrições e efeitos do Hatsu) e ignorava as duas.
+    // Guardado à parte porque NÃO entra no teto do Hatsu (ver o clamp mais abaixo).
+    let _acertoDePersonagem = 0;
     if (window.calcBonusAcerto) {
         const _ba = window.calcBonusAcerto(char);
         if (_ba.total > 0) {
+            _acertoDePersonagem = _ba.total;
             acertoBonus += _ba.total;
             _ba.fontes.forEach(function (f) { acertoBonusSources.push({ nome: f.nome, bonus: f.valor }); });
         }
@@ -2139,13 +2164,27 @@ function renderHatsuDetail(container) {
     // Nunca deixa o bônus de acerto ultrapassar o teto do nível — excedente reservado, aplicado
     // automaticamente quando o teto do nível aumentar.
     let acertoGrauReservado = 0;
-    // (sem teto: acertoBonus fica como está — acerto entra em CARACTERISTICAS_SEM_TETO)
+    if (window.calcMaxGrauPorCaracteristica) {
+        const _grauMaxAcerto = window.calcMaxGrauPorCaracteristica(char.level, hatsuClasse, 'acerto');
+        // O teto é do GRAU DE POTÊNCIA do Hatsu. Inclinações e Instâncias (calcBonusAcerto)
+        // são bônus do PERSONAGEM: valem também no ataque com arma, onde não há Hatsu nenhum
+        // nem teto de Hatsu para respeitar. Por isso saem da conta antes do clamp e voltam
+        // depois. Espelha o cdBonusTotal, cujo clamp também só cobre fontes do próprio Hatsu.
+        const _acertoDoHatsu = acertoBonus - _acertoDePersonagem;
+        if (_grauMaxAcerto !== Infinity && _acertoDoHatsu > _grauMaxAcerto) {
+            acertoGrauReservado = _acertoDoHatsu - _grauMaxAcerto;
+            acertoBonus = _grauMaxAcerto + _acertoDePersonagem;
+        }
+    }
     // ── Fim cálculo de acerto ─────────────────────────────────────────────────
 
     window._hatsuRollState = {
         dice: _hatsuFinalDice,
         diceBase: _hatsuDiceBase,
         diceExtra: _hatsuDiceExtra,
+        // Graus de dano JÁ aplicados (pós-clamp). O grau da Fusão soma degraus sobre este
+        // mesmo dado, então precisa saber quanto do teto de 'dano' ainda está livre.
+        danoGraus: totalGraus,
         // Linha de CURA separada, quando o Dano/Cura Focal tem cópias marcadas como cura.
         curaDice: _hatsuCuraDice,
         curaEspera: _hatsuCuraEspera,
@@ -2531,9 +2570,13 @@ function renderHatsuDetail(container) {
         const _copiasBase = Math.max(1, _copiasRm2);
         // rm_e19 Fusão/Divisão: fundir junta duas fichas numa, dividir parte uma em
         // duas. Por isso o número de fichas deixa de ser só a contagem de Golens.
-        const _fd = window.statusFusaoDivisao ? window.statusFusaoDivisao(h, _copiasBase) : null;
+        const _fd = window.statusFusaoDivisao
+            ? window.statusFusaoDivisao(h, _copiasBase, window.tetoGrauFusao(char, h, totalGraus))
+            : null;
         const _fdModo = _fd ? _fd.modo : null;
-        const _totalCopias = _fdModo === 'fundir' ? Math.max(1, _copiasBase - 1)
+        // Cada fusão efetiva junta DUAS fichas numa, então tira uma ficha por fusão — não
+        // uma só no total, como era antes (4 criaturas e 2 fusões davam 3 fichas, e são 2).
+        const _totalCopias = _fdModo === 'fundir' ? Math.max(1, _copiasBase - Math.max(1, _fd.comprasEfetivas || 1))
                            : _fdModo === 'dividir' ? _copiasBase + 1
                            : _copiasBase;
         const _outrosEfeitos = constructEffectIds.filter(id => id !== 'rm_e2');
@@ -2657,7 +2700,7 @@ function renderHatsuDetail(container) {
         // "-10 PV" do texto, e por isso ele não é descontado de novo.
         if (_fdModo === 'fundir' && _fd.pv) {
             pvTotal += _fd.pv;
-            pvFontes.push({ nome: 'Fusão de Constructos (' + _fd.compras + '×)', bonus: _fd.pv });
+            pvFontes.push({ nome: 'Fusão de Constructos (' + _fd.comprasEfetivas + '×)', bonus: _fd.pv });
         } else if (_fdModo === 'dividir') {
             const _antesPv = pvTotal;
             pvTotal = Math.max(1, Math.floor(pvTotal / 2));
@@ -2810,6 +2853,8 @@ function renderHatsuDetail(container) {
                     </div>` : ''}
                     <div style="font-size:8px;color:#4b5563;font-style:italic;margin-top:6px">${_fd.modo === 'fundir'
                         ? 'Duas fichas viram uma: os PV somam, as Características das duas valem e entram +' + _fd.pv + ' PV.'
+                            + (_fd.comprasOciosas > 0 ? ' ⚠ ' + _fd.comprasOciosas + ' compra(s) sem par: cada fusão consome DUAS fichas, então ' + _fd.compras + ' fusões pedem ' + (_fd.compras * 2) + ' fichas.' : '')
+                            + (_fd.grausReservados > 0 ? ' ⏳ +' + _fd.grausReservados + ' grau(s) reservado(s) pelo teto do nível.' : '')
                         : _fd.modo === 'dividir'
                         ? 'Uma ficha vira duas, cada uma com metade do PV. Sai junto com o Hatsu.'
                         : (_fd.podeFundir ? 'Escolha o que fazer com as fichas. A escolha some quando o Hatsu é desativado.'

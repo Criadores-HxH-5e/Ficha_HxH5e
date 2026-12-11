@@ -439,8 +439,20 @@ window.CATEGORY_AFFINITY = {
 
 // Dado um nível efetivo (ajustado por restrições extremas), retorna o nível máximo de efeitos acessível por afinidade
 // Tabela: nível efetivo → {100: maxLvl, 80: maxLvl, 60: maxLvl, 40: maxLvl}
+// rev. 11/12: Restrições Extremas NÃO acumulam acesso de nível. Ter pelo menos uma
+// extrema sobe o acesso a efeitos em +2 níveis, e ter várias não sobe mais que isso —
+// o que várias extremas somam é P.N e redução de custo. Antes era +2 POR extrema, e
+// duas extremas faziam um nível 6 alcançar efeitos de nível 10.
+// Os cinco pontos que calculavam isso à mão agora passam por aqui, para a regra não
+// voltar a divergir entre eles.
+window.nivelAcessoComExtremas = function (charLevel, extremeRestrictionCount) {
+    const lvl = parseInt(charLevel) || 0;
+    const n = parseInt(extremeRestrictionCount) || 0;
+    return Math.min(12, lvl + (n > 0 ? 2 : 0));
+};
+
 window.calcCategoryAccess = function(charLevel, extremeRestrictionCount) {
-    const efectiveLevel = Math.min(12, charLevel + (extremeRestrictionCount * 2));
+    const efectiveLevel = window.nivelAcessoComExtremas(charLevel, extremeRestrictionCount);
     const table = [
         // [lvl, 100%, 80%, 60%, 40%]
         [0,  0,  0,  0,  0],
