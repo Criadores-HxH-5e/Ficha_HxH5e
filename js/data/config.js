@@ -2041,6 +2041,58 @@ window.calcBonusPericiaInclinacao = function (char, skillName) {
 // do supabase.js e derrubaria a ficha inteira com erro de sintaxe.
 const _modCA = val => val ? Math.floor((val - 10) / 2) : 0;
 
+// ── Item customizado ─────────────────────────────────────────────────────────
+// Os campos moram PLANOS no próprio item do inventário, e não num objeto aninhado,
+// seguindo o precedente que já existia: calcCAAtual lê item.ca direto do inventário
+// ("peça com CA digitada à mão e fora do ITEM_DB"). O item ganha custom:true, que é
+// o que distingue "digitei este item" de "comprei este nome na loja".
+// Os 11 tipos de dano são os que o ITEM_DB já usa nos seus 135 itens — lista fechada
+// porque a regra de meio dano na CA exata precisa reconhecer 'Perfuração'.
+window.TIPOS_DANO_ITEM = ['Corte', 'Impacto', 'Perfuração', 'Balístico', 'Explosivo',
+                          'Químico', 'Fogo', 'Elétrico', 'Eletromagnético', 'Sensorial', 'Sem dano'];
+// Das propriedades, só 'Arremesso' move conta hoje (ryuAlcancaArma decide se o RYU
+// alcança com arma arremessada). As outras entram com a grafia exata do ITEM_DB, para
+// a etiqueta sair igual à da loja e para já casarem quando passarem a mover conta.
+window.PROPRIEDADES_ITEM = ['Arremesso (6m/18m)', 'Leve', 'Pesada', 'Duas Mãos',
+                            'Acuidade', 'Finta', 'Bloqueio', 'Munição'];
+
+// Escape de texto digitado pelo jogador. Mora aqui porque o sheet.js não tem um
+// escapeHtml próprio, e o nome/detalhe do item customizado vai para dentro de HTML.
+window.escItem = function (v) {
+    return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+};
+
+// Dados de um item do inventário. O customizado responde por si; o de loja continua
+// resolvido pelo nome no ITEM_DB. Devolve sempre a MESMA forma de um item do ITEM_DB,
+// para quem consome não precisar saber de qual dos dois veio.
+window.dadosDoItem = function (item) {
+    if (!item) return null;
+    if (!item.custom) return (typeof findItemData === 'function') ? findItemData(item.name) : null;
+    return {
+        nome: item.name,
+        dano: item.dano || '',
+        tipo_dano: item.tipo_dano || '',
+        peso: parseFloat(item.peso) || 0,
+        custo: parseInt(item.custo) || 0,
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        detalhe: item.detalhe || '',
+        ca: item.ca || '',
+        custom: true,
+    };
+};
+
+// Quando só o NOME está em mão (as três telas do RYU e o SHU), procura o customizado
+// no inventário antes de cair no ITEM_DB. Sem char, degrada para o ITEM_DB sozinho.
+window.dadosDoItemPorNome = function (char, nome) {
+    const achado = ((char && char.inventory) || []).find(function (i) {
+        return i && i.custom && i.name === nome;
+    });
+    if (achado) return window.dadosDoItem(achado);
+    return (typeof findItemData === 'function') ? findItemData(nome) : null;
+};
+
 function findItemData(itemName) {
     const cleanName = itemName.toLowerCase();
     for (const cat in ITEM_DB.armas) { const found = ITEM_DB.armas[cat].find(i => i.nome.toLowerCase() === cleanName || cleanName.includes(i.nome.toLowerCase())); if(found) return { ...found, category: 'Armas', sub: cat }; }
@@ -2093,7 +2145,8 @@ function calcCAArmadura(char) {
     const _mPesada = (parseInt(_ci.maestria_armadura_pesada) || 0) >= 1;  // tier 1
     let melhorArmadura = 0, bonusEscudo = 0;
     (char.inventory || []).forEach(function (item) {
-        const data = (typeof findItemData === 'function') ? findItemData(item && item.name) : null;
+        const data = window.dadosDoItem ? window.dadosDoItem(item)
+                   : ((typeof findItemData === 'function') ? findItemData(item && item.name) : null);
         const info = _parseCAItem((item && item.ca) || (data && data.ca));
         if (!info) return;
         if (info.tipo === 'escudo') { bonusEscudo += info.bonus; return; }
