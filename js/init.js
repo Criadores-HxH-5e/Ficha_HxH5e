@@ -337,7 +337,8 @@ function closeHatsuCreator() {
                     const cap = window.calcMaxGrauPorCaracteristica(char.level, classe, opt);
                     if (cap !== Infinity && atual > cap) {
                         if (window._hShowGrauLimiteToast) {
-                            const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração', acerto:'⚔️ Acerto', cd:'🎯 CD do TR' };
+                            const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração',
+                                             acerto:'⚔️ Acerto', cd:'🎯 CD do TR', atributos:'🧠 Atributos' };
                             window._hShowGrauLimiteToast(LABELS[opt] || opt, atual, cap, char.level || 1);
                         }
                         return;
@@ -395,9 +396,11 @@ function closeHatsuCreator() {
             // já deram à mesma característica (ex: Distância Segura, Interação Sensorial Simples).
             // O teto por característica (calcMaxGrauPorCaracteristica: +5 nas peculiaridades da
             // categoria, mesmo em nível 1-2) é sobre o TOTAL combinado, não sobre este pool isolado.
-            // Todas as características agora são rastreadas. Atributos, Redução de Custo e
-            // Número de Alvos entram sem teto — a regra não define limite para elas —, mas
-            // o grau investido aparece no painel e conta nos cálculos.
+            // Todas as características agora são rastreadas. Só a Redução de Custo e o Número
+            // de Alvos entram sem teto — a regra não define limite para elas —, mas o grau
+            // investido aparece no painel e conta nos cálculos.
+            // rev. 11/12: Acerto e Atributos SAÍRAM dos isentos e passam a ser travados aqui
+            // também, porque este modal consulta calcMaxGrauPorCaracteristica por chave.
             const TRACKED_KEYS = ['dano', 'alcance', 'area', 'duracao', 'acerto', 'cd',
                                   'atributos', 'custo', 'alvos'];
             const baseShim = Object.assign({}, h, { primeiroHatsuGraus: null });
@@ -503,7 +506,8 @@ function closeHatsuCreator() {
                     const base = baseTotals[k] || 0;
                     if (capK !== Infinity && base + (alloc[k]||0) + 1 > capK) {
                         if (window._hShowGrauLimiteToast) {
-                            const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração', acerto:'⚔️ Acerto', cd:'🎯 CD do TR' };
+                            const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração',
+                                             acerto:'⚔️ Acerto', cd:'🎯 CD do TR', atributos:'🧠 Atributos' };
                             window._hShowGrauLimiteToast(LABELS[k] || k, base + (alloc[k]||0) + 1, capK, char.level || 1);
                         }
                         return;

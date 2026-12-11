@@ -756,10 +756,10 @@ function renderHatsuCreator(container) {
             if (lvlMatch) {
                 const needed = parseInt(lvlMatch[1]);
                 const extremas = window.contarRestricoesExtremas ? window.contarRestricoesExtremas(hb) : 0;
-                const nivelEfetivo = Math.min(12, charLevel + extremas * 2);
+                const nivelEfetivo = window.nivelAcessoComExtremas(charLevel, extremas);
                 if (nivelEfetivo < needed) {
                     reasons.push(extremas > 0
-                        ? `Nível ${needed} (seu acesso é ${nivelEfetivo}: nível ${charLevel} + ${extremas * 2} por Restrição Extrema)`
+                        ? `Nível ${needed} (seu acesso é ${nivelEfetivo}: nível ${charLevel} + 2 por Restrição Extrema — várias não acumulam)`
                         : `Nível ${needed} (você está no Nível ${charLevel})`);
                 }
             }
@@ -1052,11 +1052,11 @@ function renderHatsuCreator(container) {
                     }
                     // No Efeito Alternativo o que está fora do alcance é OCULTADO, não mostrado
                     // com cadeado: a lista já é longa e o jogador só precisa ver o que pode pegar.
-                    // O teto por categoria já considera as Restrições Extremas (+2 níveis cada).
-                    // Nível efetivo: cada Restrição Extrema vale +2 níveis de acesso.
+                    // O teto por categoria já considera as Restrições Extremas (+2 níveis se houver
+                    // alguma; várias não acumulam — ver nivelAcessoComExtremas).
                     // Os Efeitos Gerais e o Imbuir Conjuração também precisam dele.
-                    const _nivelEfetivoG = Math.min(12, charLevel
-                        + (window.contarRestricoesExtremas ? window.contarRestricoesExtremas(hb) : 0) * 2);
+                    const _nivelEfetivoG = window.nivelAcessoComExtremas(charLevel,
+                        window.contarRestricoesExtremas ? window.contarRestricoesExtremas(hb) : 0);
                     function eg4Alcancavel(e, tetoNivel) {
                         var nivelEf = window.nivelDoEfeito ? window.nivelDoEfeito(e) : 1;
                         return nivelEf <= tetoNivel && checkReq(e.req).ok;
@@ -2997,13 +2997,13 @@ function renderHatsuCreator(container) {
 
         const charLevel = parseInt(char.level) || 0;
 
-        // Conta restrições extremas selecionadas (bônus de 2 níveis cada)
+        // Conta restrições extremas selecionadas (+2 níveis se houver alguma, sem acumular)
         const allRDB_flat = [
             ...(window.HATSU_DB.restricoes_gerais.extremas||[]),
             ...(catDB.restricoes||[]).filter(r => r.peso === 'extrema')
         ];
         const extremeCount = [...hb.rg, ...hb.rc].filter(id => allRDB_flat.some(r => r.id === id)).length;
-        const effectiveLevel = Math.min(12, charLevel + extremeCount * 2);
+        const effectiveLevel = window.nivelAcessoComExtremas(charLevel, extremeCount);
         const access = window.calcCategoryAccess(charLevel, extremeCount);
 
         // Todas as categorias disponíveis no HATSU_DB
@@ -4319,7 +4319,8 @@ window._hCheckGrauLimiteENotify = function(hb, beforeTotals) {
     const grauMaxBase = window.calcMaxGrauPorNivel(char.level);
     if (grauMaxBase === Infinity) return true; // nível 11-12: ilimitado
     const totals = window._hSnapshotGrauTotals(hb);
-    const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração', acerto:'⚔️ Acerto', cd:'🎯 CD do TR' };
+    const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração',
+                     acerto:'⚔️ Acerto', cd:'🎯 CD do TR', atributos:'🧠 Atributos' };
     for (const k in totals) {
         const before = beforeTotals ? (beforeTotals[k] || 0) : 0;
         if (totals[k] <= before) continue; // não piorou nesta ação — não é essa ação que estourou
@@ -4522,12 +4523,12 @@ function _hTryComprarEfeito(hb, item, id, tipo, pn, isRepetivel) {
             const lvlMatch = req.match(/N[ií]vel\s+(\d+)/i);
             if (lvlMatch) {
                 const extremas = window.contarRestricoesExtremas ? window.contarRestricoesExtremas(hb) : 0;
-                const nivelEfetivo = Math.min(12, charLevel + extremas * 2);
+                const nivelEfetivo = window.nivelAcessoComExtremas(charLevel, extremas);
                 const needed = parseInt(lvlMatch[1]);
                 if (nivelEfetivo < needed) {
                     alert('❌ Nível insuficiente\n\nEste efeito exige Nível ' + needed + '.\n'
                         + 'Seu acesso é ' + nivelEfetivo
-                        + (extremas > 0 ? ' (nível ' + charLevel + ' + ' + (extremas * 2) + ' por Restrição Extrema).' : '.'));
+                        + (extremas > 0 ? ' (nível ' + charLevel + ' + 2 por Restrição Extrema; várias extremas não acumulam acesso).' : '.'));
                     return false;
                 }
             }
