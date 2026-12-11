@@ -523,10 +523,14 @@
                     </div>`;
                 })()}${rollModesHtml}${attributesHtml}${(() => {
                     // ── Seção de Ataques ──────────────────────────────────────
+                    // dadosDoItem: o item customizado responde por si, o de loja pelo ITEM_DB.
+                    // A regra de entrada é a MESMA dos dois: só vira ataque quem tem dano. Item
+                    // sem dano (uma corda, um kit) continua fora, e dano que começa com '+' é
+                    // modificador de outro ataque (a Manopla de Combate), não ataque próprio.
                     const weapons = (char.inventory || []).map(item => {
-                        const data = findItemData(item.name);
+                        const data = window.dadosDoItem ? window.dadosDoItem(item) : findItemData(item.name);
                         if (!data || !data.dano || data.dano === '-' || data.dano.startsWith('+')) return null;
-                        return { nome: item.name, dano: data.dano, tipoDano: data.tipo_dano || '', tags: data.tags || [] };
+                        return { nome: item.name, dano: data.dano, tipoDano: data.tipo_dano || '', tags: data.tags || [], custom: !!data.custom };
                     }).filter(Boolean);
                     // ── Ataque desarmado: 1d6 com Artista Marcial ou Monge ──────────────────
                     // Os dois antecedentes dizem, com as mesmas palavras, que "seus golpes
@@ -1139,8 +1143,60 @@
                 const headerHtml = `<div class="flex items-center justify-between px-4 pt-4 pb-2 sticky top-0 bg-gray-950 z-20 border-b border-gray-800/50"><div class="flex bg-gray-900 rounded-lg p-1 border border-gray-800"><button onclick="toggleInvMode('BAG')" class="px-4 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all ${!isShop ? `bg-[${themeColor}] text-black shadow-[0_0_10px_${themeColor}]` : 'text-gray-500 hover:text-white'}">Mochila</button><button onclick="toggleInvMode('SHOP')" class="px-4 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all ${isShop ? `bg-[${themeColor}] text-black shadow-[0_0_10px_${themeColor}]` : 'text-gray-500 hover:text-white'}">Loja</button></div><div class="flex items-center gap-2 bg-gray-900 border border-gray-800 rounded-lg px-3 py-1.5"><span class="text-[${themeColor}] font-bold text-xs">$</span><input type="number" value="${char.money}" onchange="updateMoney(this.value)" class="w-16 bg-transparent text-white font-mono text-sm text-right outline-none"></div></div>`;
                 let bodyHtml = '';
                 if (!isShop) {
-                    const totalWeight = char.inventory.reduce((acc, item) => { const data = findItemData(item.name); return acc + (data ? (data.peso * item.qty) : 0); }, 0);
-                    bodyHtml = `<div class="p-4 space-y-4"><div class="flex gap-2"><input type="text" id="new-item-name" placeholder="Adicionar item customizado..." class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-[${themeColor}] outline-none"><button onclick="addItem()" class="bg-gray-800 border border-gray-700 text-gray-300 px-4 rounded-lg font-bold hover:bg-gray-700 hover:text-white transition-colors"><i data-lucide="plus" size="16"></i></button></div><div class="flex justify-between items-center text-[10px] text-gray-500 uppercase font-bold tracking-widest px-1"><span>Itens: ${char.inventory.length}</span><span>Peso Est.: ${totalWeight.toFixed(1)} kg</span></div><div class="space-y-2">${char.inventory.length === 0 ? '<div class="text-center text-gray-600 text-xs py-8 border border-dashed border-gray-800 rounded-xl">Mochila vazia.</div>' : ''}${char.inventory.map((item, idx) => { const data = findItemData(item.name); let tagsHtml = '', statsHtml = ''; if (data) { if(data.tags) tagsHtml = data.tags.map(t => `<span class="text-[8px] bg-gray-950 text-gray-400 px-1.5 py-0.5 rounded border border-gray-800">${t}</span>`).join(''); if(data.dano) statsHtml += `<span class="text-[9px] text-red-400 font-bold flex items-center gap-1"><i data-lucide="sword" size="10"></i> ${data.dano} ${data.tipo_dano}</span>`; if(data.ca) statsHtml += `<span class="text-[9px] text-blue-400 font-bold flex items-center gap-1"><i data-lucide="shield" size="10"></i> CA ${data.ca}</span>`; if(data.peso) statsHtml += `<span class="text-[9px] text-gray-500 flex items-center gap-1"><i data-lucide="weight" size="10"></i> ${data.peso}kg</span>`; } return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3 relative group transition-all hover:border-gray-600"><div class="flex justify-between items-start mb-1"><span class="text-sm font-bold text-white">${item.name}</span><div class="flex items-center gap-2"><button onclick="sellItem(${idx})" class="text-[9px] text-red-900 hover:text-red-500 uppercase font-bold tracking-wider mr-2 opacity-0 group-hover:opacity-100 transition-opacity">Vender</button><button onclick="updateItemQty(${idx}, -1)" class="text-gray-600 hover:text-white"><i data-lucide="minus" size="14"></i></button><span class="text-sm w-4 text-center font-mono text-gray-300">${item.qty}</span><button onclick="updateItemQty(${idx}, 1)" class="text-gray-600 hover:text-white"><i data-lucide="plus" size="14"></i></button></div></div>${statsHtml ? `<div class="flex gap-3 mb-1.5">${statsHtml}</div>` : ''}${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ''}${data && data.detalhe ? `<div class="mt-1 text-[9px] text-gray-600 italic border-t border-gray-800/50 pt-1">${data.detalhe}</div>` : ''}</div>`; }).join('')}</div></div>`;
+                    const totalWeight = char.inventory.reduce((acc, item) => { const data = window.dadosDoItem ? window.dadosDoItem(item) : findItemData(item.name); return acc + (data ? (data.peso * item.qty) : 0); }, 0);
+                    // A mochila não rolava: o corpo não tinha rolagem própria e o pai é overflow-hidden,
+                    // então item além da altura da caixa ficava cortado sem barra nenhuma. A loja já tinha
+                    // (h-full na sua própria coluna); a mochila faltava.
+                    // A mochila não rolava: o corpo era um `p-4 space-y-4` solto, e o pai é
+                    // overflow-hidden — item além da altura da caixa ficava cortado sem barra nenhuma.
+                    // Agora usa o MESMO esqueleto da loja, que já rolava certo: `flex flex-col h-full`
+                    // por fora e `flex-1 overflow-y-auto custom-scrollbar` no rolador. O pb-24 também
+                    // vem da loja: sem ele o último item fica escondido sob a barra de baixo.
+                    bodyHtml = `<div class="flex flex-col h-full">
+                      <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 pb-24">
+                        <div class="flex gap-2">
+                            <input type="text" id="new-item-name" placeholder="Adicionar item customizado..." onkeydown="if(event.key==='Enter')addItem()" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-[${themeColor}] outline-none">
+                            <button onclick="addItem()" class="bg-gray-800 border border-gray-700 text-gray-300 px-4 rounded-lg font-bold hover:bg-gray-700 hover:text-white transition-colors"><i data-lucide="plus" size="16"></i></button>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] text-gray-500 uppercase font-bold tracking-widest px-1">
+                            <span>Itens: ${char.inventory.length}</span><span>Peso Est.: ${totalWeight.toFixed(1)} kg</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${char.inventory.length === 0 ? '<div class="text-center text-gray-600 text-xs py-8 border border-dashed border-gray-800 rounded-xl">Mochila vazia.</div>' : ''}
+                            ${char.inventory.map((item, idx) => {
+                                const data = window.dadosDoItem ? window.dadosDoItem(item) : findItemData(item.name);
+                                const _e = window.escItem;
+                                let tagsHtml = '', statsHtml = '';
+                                if (data) {
+                                    if (data.tags && data.tags.length) tagsHtml = data.tags.map(t => `<span class="text-[8px] bg-gray-950 text-gray-400 px-1.5 py-0.5 rounded border border-gray-800">${_e(t)}</span>`).join('');
+                                    if (data.dano) statsHtml += `<span class="text-[9px] text-red-400 font-bold flex items-center gap-1"><i data-lucide="sword" size="10"></i> ${_e(data.dano)} ${_e(data.tipo_dano)}</span>`;
+                                    if (data.ca) statsHtml += `<span class="text-[9px] text-blue-400 font-bold flex items-center gap-1"><i data-lucide="shield" size="10"></i> CA ${_e(data.ca)}</span>`;
+                                    if (data.peso) statsHtml += `<span class="text-[9px] text-gray-500 flex items-center gap-1"><i data-lucide="weight" size="10"></i> ${data.peso}kg</span>`;
+                                    if (data.custo) statsHtml += `<span class="text-[9px] text-amber-500/80 flex items-center gap-1"><i data-lucide="coins" size="10"></i> ${data.custo}</span>`;
+                                }
+                                // Item customizado SEM dado nenhum: em vez de um card mudo, convida a preencher.
+                                const _vazio = !!(item.custom && !statsHtml && !tagsHtml && !(data && data.detalhe));
+                                const _ehAtaque = !!(data && data.dano && data.dano !== '-' && !String(data.dano).startsWith('+'));
+                                return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3 relative group transition-all hover:border-gray-600">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-sm font-bold text-white flex items-center gap-1.5">${_e(item.name)}${item.custom ? '<span class="text-[7px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border" style="background:#f59e0b18;border-color:#f59e0b44;color:#fbbf24">Próprio</span>' : ''}${_ehAtaque ? '<span class="text-[7px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border" style="background:#ef444418;border-color:#ef444444;color:#f87171" title="Aparece na página inicial como ataque">Ataque</span>' : ''}</span>
+                                        <div class="flex items-center gap-2">
+                                            ${item.custom ? `<button onclick="window._abrirItemProprio(${idx})" title="Editar propriedades" class="text-gray-600 hover:text-amber-400"><i data-lucide="pencil" size="13"></i></button>` : ''}
+                                            <button onclick="sellItem(${idx})" class="text-[9px] text-red-900 hover:text-red-500 uppercase font-bold tracking-wider mr-2 opacity-0 group-hover:opacity-100 transition-opacity">Vender</button>
+                                            <button onclick="updateItemQty(${idx}, -1)" class="text-gray-600 hover:text-white"><i data-lucide="minus" size="14"></i></button>
+                                            <span class="text-sm w-4 text-center font-mono text-gray-300">${item.qty}</span>
+                                            <button onclick="updateItemQty(${idx}, 1)" class="text-gray-600 hover:text-white"><i data-lucide="plus" size="14"></i></button>
+                                        </div>
+                                    </div>
+                                    ${statsHtml ? `<div class="flex gap-3 mb-1.5 flex-wrap">${statsHtml}</div>` : ''}
+                                    ${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ''}
+                                    ${data && data.detalhe ? `<div class="mt-1 text-[9px] text-gray-600 italic border-t border-gray-800/50 pt-1">${_e(data.detalhe)}</div>` : ''}
+                                    ${_vazio ? `<button onclick="window._abrirItemProprio(${idx})" class="mt-1 w-full text-[9px] text-gray-500 hover:text-amber-400 italic border-t border-gray-800/50 pt-1.5 text-left">Sem propriedades. Toque para definir dano, peso, valor e propriedades.</button>` : ''}
+                                </div>`;
+                            }).join('')}
+                        </div>
+                      </div>
+                    </div>`;
                 } else {
                     const categories = [ { id: 'armas', label: 'Armas', icon: 'sword' }, { id: 'armaduras', label: 'Armaduras', icon: 'shield' }, { id: 'municoes', label: 'Munições', icon: 'crosshair' }, { id: 'itens_medicos', label: 'Médicos', icon: 'heart' }, { id: 'kits', label: 'Kits', icon: 'briefcase' }, { id: 'equipamentos_gerais', label: 'Gerais', icon: 'backpack' } ];
                     const currentCat = state.shopCategory; const dbCat = ITEM_DB[currentCat]; let itemsToDisplay = []; let subFilters = [];
@@ -1148,7 +1204,7 @@
                     if (state.searchTerm) { const term = state.searchTerm.toLowerCase(); itemsToDisplay = itemsToDisplay.filter(i => i.nome.toLowerCase().includes(term)); }
                     bodyHtml = `<div class="flex flex-col h-full"><div class="px-4 py-2 border-b border-gray-800 bg-gray-900/50"><div class="relative"><i data-lucide="search" size="14" class="absolute left-3 top-3 text-gray-600"></i><input type="text" placeholder="Buscar na loja..." oninput="state.searchTerm = this.value; render(true)" value="${state.searchTerm}" class="w-full bg-gray-950 border border-gray-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-[${themeColor}] outline-none"></div></div><div class="flex overflow-x-auto no-scrollbar gap-2 p-2 border-b border-gray-800 bg-gray-950">${categories.map(c => `<button onclick="setShopCategory('${c.id}')" class="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all whitespace-nowrap ${currentCat === c.id ? `bg-[${themeColor}]/10 border-[${themeColor}] text-[${themeColor}]` : 'bg-gray-900 border-gray-800 text-gray-500 hover:text-gray-300'}"><i data-lucide="${c.icon}" size="14"></i><span class="text-[10px] font-bold uppercase tracking-wide">${c.label}</span></button>`).join('')}</div>${subFilters.length > 0 ? `<div class="flex overflow-x-auto no-scrollbar gap-2 px-4 py-2 bg-gray-900/30 border-b border-gray-800"><button onclick="setShopSubFilter(null)" class="px-2 py-1 rounded text-[9px] font-bold uppercase border transition-all ${!state.shopSubFilter ? `bg-gray-800 text-white border-gray-600` : 'text-gray-500 border-transparent hover:text-gray-300'}">Todos</button>${subFilters.map(s => `<button onclick="setShopSubFilter('${s}')" class="px-2 py-1 rounded text-[9px] font-bold uppercase border transition-all ${state.shopSubFilter === s ? `bg-[${themeColor}]/20 text-[${themeColor}] border-[${themeColor}]/50` : 'text-gray-500 border-transparent hover:bg-gray-800'}">${s.replace(/_/g, ' ')}</button>`).join('')}</div>` : ''}<div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3 pb-24">${itemsToDisplay.length === 0 ? '<div class="text-center text-gray-600 text-xs italic py-10">Nenhum item encontrado.</div>' : ''}${itemsToDisplay.map(item => { const canBuy = char.money >= item.custo; let statsHtml = `<span class="text-[10px] font-mono text-gray-400">$${item.custo}</span>`; if(item.peso) statsHtml += `<span class="text-[9px] text-gray-600"> • ${item.peso}kg</span>`; let combatHtml = ''; if(item.dano) combatHtml += `<div class="flex items-center gap-1 text-[9px] text-red-400 font-bold bg-red-900/10 px-1.5 rounded"><i data-lucide="sword" size="10"></i> ${item.dano} ${item.tipo_dano}</div>`; if(item.ca) combatHtml += `<div class="flex items-center gap-1 text-[9px] text-blue-400 font-bold bg-blue-900/10 px-1.5 rounded"><i data-lucide="shield" size="10"></i> CA ${item.ca}</div>`; return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex flex-col gap-2 group hover:border-gray-600 transition-colors"><div class="flex justify-between items-start"><div><span class="text-xs font-bold text-white block">${item.nome}</span><div class="flex items-center gap-1 mt-0.5">${statsHtml}</div></div><button onclick="buyItem('${item.nome}', ${item.custo})" class="px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase tracking-wide transition-all flex items-center gap-1 ${canBuy ? `bg-[${themeColor}] text-black hover:brightness-110 shadow-[0_0_10px_${themeColor}40]` : 'bg-gray-800 text-gray-600 cursor-not-allowed opacity-50'}"><i data-lucide="shopping-bag" size="12"></i> Comprar</button></div>${combatHtml || item.tags ? `<div class="flex flex-wrap gap-1">${combatHtml}${item.tags ? item.tags.map(t => `<span class="text-[8px] bg-gray-950 text-gray-500 px-1.5 py-0.5 rounded border border-gray-800">${t}</span>`).join('') : ''}</div>` : ''}${item.detalhe ? `<p class="text-[9px] text-gray-500 leading-tight">${item.detalhe}</p>` : ''}</div>`; }).join('')}</div></div>`;
                 }
-                tabContent = `<div class="h-full flex flex-col">${headerHtml}<div class="flex-1 overflow-hidden relative">${bodyHtml}</div></div>`;
+                tabContent = `<div class="h-full flex flex-col">${headerHtml}<div class="flex-1 overflow-hidden relative">${bodyHtml}</div>${window._itemProprioModalHtml ? window._itemProprioModalHtml(themeColor) : ''}</div>`;
             } else if (state.activeTab === 'DADOS') {
                 const _whs = loadWebhooks();
                 const _defWh = state.defaultWebhook;
@@ -1414,11 +1470,11 @@
 
 
         // --- NEW CONTROLLERS FOR INVENTORY ---
-        function toggleInvMode(mode) { state.invMode = mode; state.searchTerm = ''; render(true); }
+        function toggleInvMode(mode) { state.invMode = mode; state.searchTerm = ''; state.itemProprio = null; render(true); }
         function setShopCategory(cat) { state.shopCategory = cat; state.shopSubFilter = null; render(true); }
         function setShopSubFilter(sub) { state.shopSubFilter = sub; render(true); }
         function buyItem(name, cost) { if (state.currentChar.money >= cost) { state.currentChar.money -= cost; const existingItem = state.currentChar.inventory.find(i => i.name === name); if (existingItem) { existingItem.qty += 1; } else { state.currentChar.inventory.push({ name: name, qty: 1 }); } saveCharacter(state.currentChar); render(true); } else { alert("Dinheiro insuficiente!"); } }
-        function sellItem(idx) { if(confirm("Vender este item por 50% do valor original?")) { const item = state.currentChar.inventory[idx]; const data = findItemData(item.name); const value = data ? Math.floor(data.custo / 2) : 0; state.currentChar.money += value; if (item.qty > 1) { item.qty -= 1; } else { state.currentChar.inventory.splice(idx, 1); } saveCharacter(state.currentChar); render(true); } }
+        function sellItem(idx) { if(confirm("Vender este item por 50% do valor original?")) { const item = state.currentChar.inventory[idx]; const data = window.dadosDoItem ? window.dadosDoItem(item) : findItemData(item.name); const value = data ? Math.floor(data.custo / 2) : 0; state.currentChar.money += value; if (item.qty > 1) { item.qty -= 1; } else { state.currentChar.inventory.splice(idx, 1); } saveCharacter(state.currentChar); render(true); } }
 
         // --- NEW HELPER FOR CHIMERA OPTIONS ---
         function updateTraitDetail(traitName, value) {
@@ -1427,7 +1483,7 @@
         }
 
         // --- CONTROLLERS ---
-        function selectChar(id) { state.currentChar = state.characters.find(c => c.id === id); state.view = 'SHEET'; state.activeTab = 'FICHA'; render(); }
+        function selectChar(id) { state.currentChar = state.characters.find(c => c.id === id); state.view = 'SHEET'; state.activeTab = 'FICHA'; state.itemProprio = null; render(); }
         function startCreator() { state.creatorStep = 0; state.tempChar = null; state.attrMethodLocked = false; state.allocations = {}; state.view = 'CREATOR'; render(); }
 
         window.rollAfinidadeGenialidade = function() {
@@ -2346,7 +2402,7 @@
             // foi vendida ou renomeada, o bônus para de valer sozinho.
             const _ryuOkH = window.ryuAlcancaHatsu
                 ? window.ryuAlcancaHatsu(rs, h, function (nome) {
-                    return !!(window.ryuAlcancaArma && window.ryuAlcancaArma(findItemData(nome), nome));
+                    return !!(window.ryuAlcancaArma && window.ryuAlcancaArma(window.dadosDoItemPorNome(state.currentChar, nome), nome));
                 })
                 : false;
             const _ryuH = window.calcBonusAcertoRyu
@@ -3154,7 +3210,7 @@
                 .filter(function (nome) {
                     if (!nome || vistos[nome]) return false;
                     vistos[nome] = 1;
-                    return !!(window.ryuAlcancaArma && window.ryuAlcancaArma(findItemData(nome), nome));
+                    return !!(window.ryuAlcancaArma && window.ryuAlcancaArma(window.dadosDoItemPorNome(state.currentChar, nome), nome));
                 });
         }
         window._trocarRyuEntrega = function (idx) {
@@ -3203,7 +3259,7 @@
             const NENHUM = window.RYU_ENTREGA_NENHUM || 'nenhum';
             let lista = botao("window._confirmarRyuEntrega('" + DESARM + "')", '✊ Desarmado', 'corpo-a-corpo', atual === DESARM);
             lista += armas.map(function (nome, i) {
-                const d = findItemData(nome) || {};
+                const d = window.dadosDoItemPorNome(state.currentChar, nome) || {};
                 const arremesso = (d.tags || []).some(function (t) { return /^arremesso/i.test(String(t).trim()); });
                 return botao('window._confirmarRyuEntregaArma(' + i + ')', '⚔️ ' + nome,
                     arremesso ? 'arremesso' : 'corpo-a-corpo', atual === nome);
@@ -3622,7 +3678,7 @@
             const _modEf = mod + (_forcaW ? Math.max(0, mod) : 0);
             const _decAcerto = _decW ? (window.DECISIVA_ACERTO || 2) : 0;
             const _ryuArmaOk = window.ryuAlcancaArma
-                ? window.ryuAlcancaArma(findItemData(weaponName), weaponName) : false;
+                ? window.ryuAlcancaArma(window.dadosDoItemPorNome(state.currentChar, weaponName), weaponName) : false;
             const _ryuW = window.calcBonusAcertoRyu
                 ? window.calcBonusAcertoRyu(char, _ryuArmaOk) : { total: 0, ryu: null };
             const attackRoll = getRollResult(mode || state.rollMode);
@@ -3860,7 +3916,7 @@
                 else if (state.tempChar.fagogenese === 'Inseto/Insectóide') { fqDeslocTipo = state.tempChar.fqInsetoDeslocamento || 'voo'; fqDeslocValor = 9; }
             }
             const newChar = { id: generateId(), name: state.tempChar.name, class: state.tempChar.class, race: state.tempChar.race, background: state.tempChar.background, backgroundFeature: state.tempChar.backgroundFeature, inclinations: state.tempChar.inclinations, level: 0, xp: 0, xp_next: 50, money: 0, alignment: 'Neutro', playerName: '', attributes: {}, skills: [...state.tempChar.skills, ...state.tempChar.otherSkills], expertise: [], raceTraits: mergedTraits, effortRace: state.tempChar.race === 'Humano Comum' ? (state.tempChar.effortRace || null) : null, effortTrait: state.tempChar.race === 'Humano Comum' ? (state.tempChar.effortTrait || null) : null, raceFeatureChoice: state.tempChar.raceFeatureChoice || null, fqTamanho: fqTamanho, fqPreset: state.tempChar.race === 'Formiga Quimera' ? (state.tempChar.fqPreset || null) : null, deslocamentoTipo: fqDeslocTipo, deslocamentoValor: fqDeslocValor, vitals: { hp: hpInitial, hpMax: hpInitial, aura: 100, auraMax: 100, san: 100, sanMax: 100, rdm: 0, ca: 10 + modCon, rea: 7 + modSab, desl: deslTerrestre }, inventory: initialInv, history: [], imageUrl: null, bio: { personality: '', history: '', organizations: '', enemies: '', allies: '' }, fagogenese: state.tempChar.fagogenese || null, afinidade: state.tempChar.afinidade || null, genialidade: state.tempChar.genialidade || null, genialidadeRoll: state.tempChar.genialidadeRoll || null }; Object.entries(finalAttrs).forEach(([k,v]) => { const hasSave = state.tempChar.skills.includes(`TR de ${k}`); newChar.attributes[k] = { value: v || 10, save: hasSave }; }); saveCharacter(newChar); state.currentChar = newChar; state.view = 'SHEET'; state.activeTab = 'FICHA'; render(); }
-        function setTab(tab) { state.activeTab = tab; if(tab === 'DADOS') state.unreadRolls = false; render(true); }
+        function setTab(tab) { state.activeTab = tab; state.itemProprio = null; if(tab === 'DADOS') state.unreadRolls = false; render(true); }
         function setRollMode(mode) { state.rollMode = mode; render(true); }
         function updateSheetAttr(key, delta) {
             const char = state.currentChar;
@@ -5145,7 +5201,143 @@
                 render(true);
             };
         };
-        function addItem() { const name = document.getElementById('new-item-name').value; if (name) { state.currentChar.inventory.push({ name, qty: 1 }); saveCharacter(state.currentChar); render(true); } }
+        // ── Item próprio (customizado) ───────────────────────────────────────────
+        // Antes o + gravava só { name, qty } e pronto: o item nascia mudo. findItemData
+        // não o achava no ITEM_DB, então ele não tinha dano, peso, valor nem propriedade,
+        // e por isso nunca chegava à seção de Ataques da página inicial.
+        // Agora o + abre este modal. Os campos são todos OPCIONAIS: quem só quer anotar
+        // uma corda salva com o nome e segue; quem quer um ataque preenche o dano.
+        function addItem() {
+            const el = document.getElementById('new-item-name');
+            const name = el ? String(el.value || '').trim() : '';
+            if (!name) return;
+            state.itemProprio = { idx: -1, name: name, dano: '', tipo_dano: '', peso: '',
+                                  custo: '', ca: '', tags: [], livre: '', detalhe: '' };
+            render(true);
+        }
+        // Reabre o modal sobre um item que já existe — é o lápis no card da mochila.
+        window._abrirItemProprio = function (idx) {
+            const it = (state.currentChar.inventory || [])[idx];
+            if (!it) return;
+            const fixas = window.PROPRIEDADES_ITEM || [];
+            const tags = Array.isArray(it.tags) ? it.tags : [];
+            state.itemProprio = {
+                idx: idx, name: it.name || '', dano: it.dano || '', tipo_dano: it.tipo_dano || '',
+                peso: (it.peso == null ? '' : it.peso), custo: (it.custo == null ? '' : it.custo),
+                ca: it.ca || '',
+                tags: tags.filter(function (t) { return fixas.indexOf(t) >= 0; }),
+                // As que não estão entre as fixas voltam para o campo livre, para o jogador
+                // não perder o que digitou da última vez.
+                livre: tags.filter(function (t) { return fixas.indexOf(t) < 0; }).join(', '),
+                detalhe: it.detalhe || '',
+            };
+            render(true);
+        };
+        window._fecharItemProprio = function () { state.itemProprio = null; render(true); };
+        // O modal em si. Fica numa função própria porque o corpo da aba INV já é um
+        // template grande e aninhar mais um nível de crase ali vira armadilha de escape.
+        window._itemProprioModalHtml = function (tc) {
+            const m = state.itemProprio;
+            if (!m) return '';
+            const _e = window.escItem;
+            const campo = function (id, rot, val, ph, tipo) {
+                return '<div style="flex:1;min-width:0">'
+                    + '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">' + rot + '</div>'
+                    + '<input id="' + id + '" type="' + (tipo || 'text') + '" value="' + _e(val) + '" placeholder="' + _e(ph || '') + '"'
+                    + ' style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:12px;color:#e5e7eb;outline:none">'
+                    + '</div>';
+            };
+            const tipos = (window.TIPOS_DANO_ITEM || []).map(function (t) {
+                return '<option value="' + _e(t) + '"' + (m.tipo_dano === t ? ' selected' : '') + '>' + _e(t) + '</option>';
+            }).join('');
+            const chips = (window.PROPRIEDADES_ITEM || []).map(function (t) {
+                const on = m.tags.indexOf(t) >= 0;
+                return '<button onclick="window._toggleTagItemProprio(\'' + t.replace(/'/g, "\\\'") + '\')"'
+                    + ' style="font-size:8px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;'
+                    + 'background:' + (on ? tc + '22' : '#0a0f1a') + ';border:1px solid ' + (on ? tc + '88' : '#1f2937') + ';'
+                    + 'color:' + (on ? tc : '#6b7280') + '">' + (on ? '✓ ' : '') + _e(t) + '</button>';
+            }).join('');
+            const editando = m.idx >= 0;
+            return '<div onclick="window._fecharItemProprio()" style="position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px">'
+              + '<div onclick="event.stopPropagation()" style="background:#111827;border:2px solid ' + tc + '55;border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto">'
+              + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
+              +   '<div style="font-family:Orbitron,sans-serif;font-weight:900;font-size:12px;color:' + tc + ';text-transform:uppercase;letter-spacing:1.5px">'
+              +     (editando ? 'Editar Item' : 'Item Próprio') + '</div>'
+              +   '<button onclick="window._fecharItemProprio()" style="color:#6b7280;font-size:16px;line-height:1;cursor:pointer">✕</button>'
+              + '</div>'
+              + '<div style="display:flex;flex-direction:column;gap:9px">'
+              +   campo('ip-nome', 'Nome', m.name, 'Bolinhas de malabares')
+              +   '<div style="display:flex;gap:8px">'
+              +     campo('ip-dano', 'Dano', m.dano, '1d4')
+              +     '<div style="flex:1;min-width:0">'
+              +       '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">Tipo de dano</div>'
+              +       '<select id="ip-tipo" style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:12px;color:#e5e7eb;outline:none">'
+              +         '<option value="">—</option>' + tipos
+              +       '</select>'
+              +     '</div>'
+              +   '</div>'
+              +   '<div style="display:flex;gap:8px">'
+              +     campo('ip-peso', 'Peso (kg)', m.peso, '0.1', 'number')
+              +     campo('ip-custo', 'Valor', m.custo, '0', 'number')
+              +     campo('ip-ca', 'CA', m.ca, 'opcional')
+              +   '</div>'
+              +   '<div>'
+              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Propriedades</div>'
+              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' + chips + '</div>'
+              +     '<input id="ip-livre" type="text" value="' + _e(m.livre) + '" placeholder="Outras, separadas por vírgula"'
+              +       ' style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:11px;color:#e5e7eb;outline:none">'
+              +   '</div>'
+              +   '<div>'
+              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">Detalhe</div>'
+              +     '<textarea id="ip-detalhe" rows="2" placeholder="Como o item funciona na mesa"'
+              +       ' style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:11px;color:#e5e7eb;outline:none;resize:vertical">' + _e(m.detalhe) + '</textarea>'
+              +   '</div>'
+              +   '<div style="font-size:9px;color:#6b7280;line-height:1.5;background:#0a0f1a;border-left:2px solid ' + tc + '66;border-radius:0 8px 8px 0;padding:7px 9px">'
+              +     'Todos os campos são opcionais. <b style="color:#9ca3af">Com o Dano preenchido</b>, o item aparece na seção de Ataques da página inicial e rola como arma. '
+              +     'De todas as propriedades, só <b style="color:#9ca3af">Arremesso</b> move conta hoje (o RYU usa para saber se alcança); as outras são a mesma etiqueta que a loja mostra.'
+              +   '</div>'
+              +   '<div style="display:flex;gap:8px;margin-top:3px">'
+              +     '<button onclick="window._fecharItemProprio()" style="flex:1;padding:9px;border-radius:9px;background:#1f2937;border:1px solid #374151;color:#9ca3af;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer">Cancelar</button>'
+              +     '<button onclick="window._salvarItemProprio()" style="flex:1;padding:9px;border-radius:9px;background:' + tc + '22;border:1px solid ' + tc + '88;color:' + tc + ';font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer">' + (editando ? 'Salvar' : 'Adicionar') + '</button>'
+              +   '</div>'
+              + '</div></div></div>';
+        };
+        // A propriedade fixa é caixa de seleção: guarda no estado para sobreviver ao render.
+        window._toggleTagItemProprio = function (t) {
+            const m = state.itemProprio; if (!m) return;
+            const i = m.tags.indexOf(t);
+            if (i >= 0) m.tags.splice(i, 1); else m.tags.push(t);
+            render(true);
+        };
+        // Lê os campos do DOM só na hora de salvar, em vez de a cada tecla: evita render
+        // no meio da digitação (que faria o cursor saltar) e dispensa um setter por campo.
+        window._salvarItemProprio = function () {
+            const m = state.itemProprio; if (!m) return;
+            const v = function (id) {
+                const el = document.getElementById(id);
+                return el ? String(el.value || '').trim() : '';
+            };
+            const nome = v('ip-nome');
+            if (!nome) { alert('O item precisa de um nome.'); return; }
+            const livre = v('ip-livre').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+            const item = {
+                name: nome,
+                qty: (m.idx >= 0 ? ((state.currentChar.inventory[m.idx] || {}).qty || 1) : 1),
+                custom: true,
+                dano: v('ip-dano'),
+                tipo_dano: v('ip-tipo'),
+                peso: parseFloat(v('ip-peso')) || 0,
+                custo: parseInt(v('ip-custo')) || 0,
+                ca: v('ip-ca'),
+                tags: m.tags.concat(livre),
+                detalhe: v('ip-detalhe'),
+            };
+            if (m.idx >= 0) state.currentChar.inventory[m.idx] = item;
+            else state.currentChar.inventory.push(item);
+            state.itemProprio = null;
+            saveCharacter(state.currentChar);
+            render(true);
+        };
         function updateItemQty(idx, delta) { const item = state.currentChar.inventory[idx]; item.qty += delta; if (item.qty <= 0) state.currentChar.inventory.splice(idx, 1); saveCharacter(state.currentChar); render(true); }
         function updateMoney(val) { state.currentChar.money = parseInt(val) || 0; saveCharacter(state.currentChar); render(true); }
         function clearHistory() { if(confirm('Limpar histórico?')) { state.currentChar.history = []; saveCharacter(state.currentChar); render(true); } }
