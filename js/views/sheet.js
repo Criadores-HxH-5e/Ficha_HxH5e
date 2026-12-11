@@ -1009,11 +1009,11 @@
                 // Gerais compradas com pontos entram na mesma lista visual das positivas,
                 // marcadas para o jogador saber que não vieram da criação.
                 const posPontos = (char.generalIncByPoints || []).map(function (i) {
-                    return { nome: i.nome, custo: i.custo, porPontos: true };
+                    return { nome: i.nome, custo: i.custo, porPontos: true, detalhes: i.detalhes || null };
                 });
                 const posIncs = (((char.inclinations && char.inclinations.positive) || []).concat(posPontos));
                 const negPontos = (char.generalNegByPoints || []).map(function (i) {
-                    return { nome: i.nome, valor: i.valor, porPontos: true };
+                    return { nome: i.nome, valor: i.valor, porPontos: true, detalhes: i.detalhes || null };
                 });
                 const negIncs = (((char.inclinations && char.inclinations.negative) || []).concat(negPontos));
                 if (posIncs.length > 0 || negIncs.length > 0) {
@@ -1024,6 +1024,21 @@
                     const _giLegadoAviso = _giNaoBasicas > 0
                         ? `<p class="text-[10px] text-amber-400 uppercase tracking-widest">${_giNaoBasicas} não-básica(s) de criação anterior</p>`
                         : `<p class="text-[10px] text-gray-500 uppercase tracking-widest">Positivas e Negativas</p>`;
+                    /* O texto que o jogador anotou (Especialista, Habitat Natural, Apropriação,
+                       Megalomania). Campo em branco vira aviso de pendente em vez de sumir:
+                       a inclinação já foi paga, e sem o texto ela não serve na mesa. */
+                    function _ciDetalhes(inc) {
+                        // O arquivo não tem helper de escape; este é local e mínimo, para o
+                        // texto digitado pelo jogador (com < ou &) não quebrar a tela.
+                        const _e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        if (!Array.isArray(inc.detalhes) || !inc.detalhes.length) return '';
+                        const ok = inc.detalhes.filter(function (d) { return String(d || '').trim(); });
+                        if (!ok.length) return `<p class="text-[10px] text-amber-400 mt-1">⚠ Falta anotar: abra Editar para preencher.</p>`;
+                        const falta = inc.detalhes.length - ok.length;
+                        return `<p class="text-[10px] text-gray-300 mt-1">${ok.map(function (d) {
+                            return '<span style="background:#1f2937;border-radius:5px;padding:1px 6px;margin-right:4px;display:inline-block">' + _e(d) + '</span>';
+                        }).join('')}${falta > 0 ? `<span class="text-amber-400">+${falta} em branco</span>` : ''}</p>`;
+                    }
                     function _ciLookup(nome, tipo) {
                         const list = tipo === 'pos' ? (SYSTEM_DB.inclinacoes && SYSTEM_DB.inclinacoes.positivas) : (SYSTEM_DB.inclinacoes && SYSTEM_DB.inclinacoes.negativas);
                         if (!list) return '';
@@ -1033,16 +1048,24 @@
                         if (parts.length >= 2) { const parent = list.find(i => i.nome === parts[0].trim() && i.hasOptions); if (parent) { const opt = parent.options && parent.options.find(o => o.label === parts[1].trim()); if (opt) return opt.desc || parent.desc || ''; } }
                         return '';
                     }
-                    const posHtml = posIncs.length > 0 ? `<div class="mb-2"><p class="text-[9px] font-black text-neon-green uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="thumbs-up" size="10"></i> Positivas</p><div class="space-y-1">${posIncs.map(inc => { const desc = _ciLookup(inc.nome, 'pos'); return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" style="border-left:3px solid #00ff9d"><div class="flex justify-between items-start mb-0.5"><span class="text-xs font-bold text-neon-green">${inc.nome}</span><span class="text-[9px] bg-neon-green/10 text-neon-green border border-neon-green/20 px-1.5 rounded">${inc.custo} pts</span>${inc.porPontos ? '<span style=\'font-size:9px;background:#f9731620;color:#fb923c;border:1px solid #f9731640;padding:2px 6px;border-radius:5px;margin-left:4px\'>por pontos</span>' : ''}</div>${desc ? `<p class="text-[10px] text-gray-400 leading-relaxed mt-1">${desc}</p>` : ''}</div>`; }).join('')}</div></div>` : '';
-                    const negHtml = negIncs.length > 0 ? `<div><p class="text-[9px] font-black text-neon-red uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="thumbs-down" size="10"></i> Negativas</p><div class="space-y-1">${negIncs.map(inc => { const desc = _ciLookup(inc.nome, 'neg'); return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" style="border-left:3px solid #ff0055"><div class="flex justify-between items-start mb-0.5"><span class="text-xs font-bold text-neon-red">${inc.nome}</span><span class="text-[9px] bg-neon-red/10 text-neon-red border border-neon-red/20 px-1.5 rounded">+${inc.valor} pts</span>${inc.porPontos ? '<span style=\'font-size:9px;background:#f9731620;color:#fb923c;border:1px solid #f9731640;padding:2px 6px;border-radius:5px;margin-left:4px\'>por pontos</span>' : ''}</div>${desc ? `<p class="text-[10px] text-gray-400 leading-relaxed mt-1">${desc}</p>` : ''}</div>`; }).join('')}</div></div>` : '';
+                    const posHtml = posIncs.length > 0 ? `<div class="mb-2"><p class="text-[9px] font-black text-neon-green uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="thumbs-up" size="10"></i> Positivas</p><div class="space-y-1">${posIncs.map(inc => { const desc = _ciLookup(inc.nome, 'pos'); return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" style="border-left:3px solid #00ff9d"><div class="flex justify-between items-start mb-0.5"><span class="text-xs font-bold text-neon-green">${inc.nome}</span><span class="text-[9px] bg-neon-green/10 text-neon-green border border-neon-green/20 px-1.5 rounded">${inc.custo} pts</span>${inc.porPontos ? '<span style=\'font-size:9px;background:#f9731620;color:#fb923c;border:1px solid #f9731640;padding:2px 6px;border-radius:5px;margin-left:4px\'>por pontos</span>' : ''}</div>${desc ? `<p class="text-[10px] text-gray-400 leading-relaxed mt-1">${desc}</p>` : ''}${_ciDetalhes(inc)}</div>`; }).join('')}</div></div>` : '';
+                    const negHtml = negIncs.length > 0 ? `<div><p class="text-[9px] font-black text-neon-red uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="thumbs-down" size="10"></i> Negativas</p><div class="space-y-1">${negIncs.map(inc => { const desc = _ciLookup(inc.nome, 'neg'); return `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" style="border-left:3px solid #ff0055"><div class="flex justify-between items-start mb-0.5"><span class="text-xs font-bold text-neon-red">${inc.nome}</span><span class="text-[9px] bg-neon-red/10 text-neon-red border border-neon-red/20 px-1.5 rounded">+${inc.valor} pts</span>${inc.porPontos ? '<span style=\'font-size:9px;background:#f9731620;color:#fb923c;border:1px solid #f9731640;padding:2px 6px;border-radius:5px;margin-left:4px\'>por pontos</span>' : ''}</div>${desc ? `<p class="text-[10px] text-gray-400 leading-relaxed mt-1">${desc}</p>` : ''}${_ciDetalhes(inc)}</div>`; }).join('')}</div></div>` : '';
                     generalIncHtml = `<div class="mt-2 border-t border-gray-800 pt-4"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-3"><div class="bg-gray-800 p-2 rounded text-[${themeColor}]"><i data-lucide="scale" size="20"></i></div><div><h3 class="font-bold text-white uppercase tracking-wider text-sm">Inclinações Gerais</h3>${_giLegadoAviso}</div></div><button onclick="window._openGeneralIncModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[${themeColor}]/10 border border-[${themeColor}]/30 text-[${themeColor}] text-[10px] font-bold uppercase tracking-widest hover:bg-[${themeColor}]/20 transition-colors"><i data-lucide="edit-3" size="12"></i> Editar</button></div>${posHtml}${negHtml}</div>`;
                 }
                 const otherTrainings = char.skills.filter(s => SYSTEM_DB.otherSkills.includes(s)); let otherSkillsHtml = ''; if (otherTrainings.length > 0) { const isOpen = state.sheetOtherSkillsOpen; otherSkillsHtml = `<div class="mt-2 border-t border-gray-800 pt-4"><div onclick="toggleSheetAccordion()" class="flex items-center justify-between cursor-pointer group"><div class="flex items-center gap-3 mb-2"><div class="bg-gray-800 p-2 rounded text-[${themeColor}]"><i data-lucide="hammer" size="20"></i></div><div><h3 class="font-bold text-white uppercase tracking-wider text-sm">Outros Treinamentos</h3><p class="text-[10px] text-gray-500 uppercase tracking-widest">Equipamentos, Linguagens e Ferramentas</p></div></div><div class="transition-transform duration-300 ${isOpen ? 'rotate-180 text-white' : 'text-gray-600 group-hover:text-gray-400'}"><i data-lucide="chevron-down" size="20"></i></div></div><div class="accordion-content ${isOpen ? 'open' : ''}"><div class="flex flex-wrap gap-2 pt-2">${otherTrainings.map(s => `<div class="bg-gray-900 border border-gray-800 p-3 rounded-xl inline-flex items-center gap-2 w-auto pr-4"><i data-lucide="check-circle" size="14" style="color: ${themeColor}" class="shrink-0"></i><span class="text-xs font-bold whitespace-nowrap" style="color: ${themeColor}">${s}</span></div>`).join('')}</div></div></div>`; }
                 let combatIncHtml = '';
                 if (char.level >= 2 && window.COMBAT_INCLINATIONS_DB) {
-                    const ciTotalPts = getCIPointsForLevel(char.level);
+                    // O bolo de pontos é UM só: Combate e Gerais não-básicas saem do mesmo
+                    // lugar, e as Negativas compradas devolvem pontos a ele. O editor já fazia
+                    // essa conta (getSpent = getCombatSpent + getGeraisSpent); este resumo
+                    // contava só Combate e por isso ANUNCIAVA pontos que o editor recusava.
                     const ciInvested = char.combatInclinations || {};
-                    const ciSpent = Object.values(ciInvested).reduce((a, b) => a + b, 0);
+                    const ciGeraisCusto = (char.generalIncByPoints || [])
+                        .reduce(function (a, i) { return a + (i.custo || 0); }, 0);
+                    const ciNegValor = (char.generalNegByPoints || [])
+                        .reduce(function (a, i) { return a + (i.valor || 0); }, 0);
+                    const ciTotalPts = getCIPointsForLevel(char.level) + ciNegValor;
+                    const ciSpent = Object.values(ciInvested).reduce((a, b) => a + b, 0) + ciGeraisCusto;
                     const ciAvail = ciTotalPts - ciSpent;
                     const ciEntries = Object.entries(ciInvested).filter(([, v]) => v > 0);
                     let ciListHtml = ciEntries.length === 0
@@ -4609,7 +4632,8 @@
                             out.push({ nome: inc.nome + ': ' + opt.label, custo: opt.custo, desc: opt.desc || '' });
                         });
                     } else {
-                        out.push({ nome: inc.nome, custo: inc.custo, desc: inc.desc || '' });
+                        out.push({ nome: inc.nome, custo: inc.custo, desc: inc.desc || '',
+                                   campos: inc.campos || 0, campoRotulo: inc.campoRotulo || '', campoPh: inc.campoPh || '' });
                     }
                 });
                 return out;
@@ -4623,7 +4647,8 @@
                             out.push({ nome: inc.nome + ': ' + opt.label, valor: opt.valor, desc: opt.desc || '' });
                         });
                     } else {
-                        out.push({ nome: inc.nome, valor: inc.valor, desc: inc.desc || '' });
+                        out.push({ nome: inc.nome, valor: inc.valor, desc: inc.desc || '',
+                                   campos: inc.campos || 0, campoRotulo: inc.campoRotulo || '', campoPh: inc.campoPh || '' });
                     }
                 });
                 return out;
@@ -4637,6 +4662,36 @@
                 document.getElementById('ci-modal-overlay')?.remove();
                 document.body.insertAdjacentHTML('beforeend', buildModalHtml());
             };
+            /* Grava o texto de um campo de inclinação. Não re-renderiza o modal: isso
+               tiraria o foco do input a cada letra. O valor já está no draft, e o modal
+               é redesenhado no próximo clique em qualquer outra coisa. */
+            window._ciSetDetalhe = function (lista, nome, i, valor) {
+                const alvo = (lista === 'neg' ? draftGeraisNeg : draftGerais)
+                    .find(function (x) { return x.nome === nome; });
+                if (!alvo) return;
+                if (!Array.isArray(alvo.detalhes)) alvo.detalhes = [];
+                alvo.detalhes[i] = String(valor || '').slice(0, 120);
+            };
+            /* Os inputs só aparecem na inclinação JÁ comprada: antes de comprar não há
+               onde guardar o texto. Campo vazio não bloqueia a compra — o jogador pode
+               anotar depois, e a ficha mostra o aviso de pendente. */
+            function camposHtml(lista, g, sel) {
+                if (!g.campos || !sel) return '';
+                const alvo = (lista === 'neg' ? draftGeraisNeg : draftGerais)
+                    .find(function (x) { return x.nome === g.nome; }) || {};
+                const vals = Array.isArray(alvo.detalhes) ? alvo.detalhes : [];
+                let h = '<div onclick="event.stopPropagation()" style="margin-top:8px;display:grid;gap:5px">';
+                for (let i = 0; i < g.campos; i++) {
+                    const v = String(vals[i] || '').replace(/"/g, '&quot;');
+                    h += '<input type="text" value="' + v + '" placeholder="' + String(g.campoPh || '').replace(/"/g, '&quot;') + '"'
+                      + ' oninput="window._ciSetDetalhe(\'' + lista + '\',\'' + g.nome.replace(/'/g, "\\'") + '\',' + i + ',this.value)"'
+                      + ' style="width:100%;box-sizing:border-box;background:#0a0f1a;border:1.5px solid ' + (vals[i] ? '#00ff9d66' : '#374151')
+                      + ';border-radius:8px;padding:7px 9px;color:#fff;font-size:11px">';
+                }
+                h += '<div style="font-size:9px;color:#6b7280">' + (g.campoRotulo || 'Anotação')
+                   + (g.campos > 1 ? ' (até ' + g.campos + ')' : '') + '</div></div>';
+                return h;
+            }
             window._ciToggleNeg = function (nome, valor) {
                 const idx = draftGeraisNeg.findIndex(function (i) { return i.nome === nome; });
                 if (idx > -1) {
@@ -4647,7 +4702,10 @@
                     draftGeraisNeg.splice(idx, 1);
                 } else {
                     if (getNegTotalVal() + valor > NEG_COMP_MAX) return; // teto de 10 do livro
-                    draftGeraisNeg.push({ nome: nome, valor: valor });
+                    const especN = negativasDisponiveis().find(function (n) { return n.nome === nome; }) || {};
+                    draftGeraisNeg.push(especN.campos
+                        ? { nome: nome, valor: valor, detalhes: new Array(especN.campos).fill('') }
+                        : { nome: nome, valor: valor });
                 }
                 document.getElementById('ci-modal-overlay')?.remove();
                 document.body.insertAdjacentHTML('beforeend', buildModalHtml());
@@ -4659,7 +4717,14 @@
                 } else {
                     // Custo cheio do livro, sem conversão. Sem pontos suficientes, não compra.
                     if (getTotalPts() - getSpent() < custo) return;
-                    draftGerais.push({ nome: nome, custo: custo });
+                    const espec = geraisCompraveis().find(function (g) { return g.nome === nome; }) || {};
+                    // `detalhes` nasce do tamanho que a inclinação pede. Fica em campo
+                    // PRÓPRIO, nunca emendado no nome: o _ciLookup e o INICIATIVA_INCLINACOES
+                    // fazem split(':') no nome para achar a inclinação, e emendar ali
+                    // quebraria as duas buscas.
+                    draftGerais.push(espec.campos
+                        ? { nome: nome, custo: custo, detalhes: new Array(espec.campos).fill('') }
+                        : { nome: nome, custo: custo });
                 }
                 document.getElementById('ci-modal-overlay')?.remove();
                 document.body.insertAdjacentHTML('beforeend', buildModalHtml());
@@ -4678,7 +4743,8 @@
                         : '<span style="font-size:9px;background:#00000080;border:1px solid #374151;padding:2px 6px;border-radius:5px;color:' + (podeComprar ? '#9ca3af' : '#4b5563') + '">' + g.custo + ' pt</span>';
                     return '<div' + clique + ' style="background:#111827;border:1px solid ' + borda + ';border-radius:12px;padding:10px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:' + (jaTem ? 'default' : (podeComprar ? 'pointer' : 'not-allowed')) + ';opacity:' + (podeComprar ? '1' : '.5') + '">'
                         + '<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;color:' + cor + ';margin-bottom:2px">' + g.nome + '</div>'
-                        + '<div style="font-size:10px;color:#6b7280;line-height:1.35">' + (g.desc || '') + '</div></div>'
+                        + '<div style="font-size:10px;color:#6b7280;line-height:1.35">' + (g.desc || '') + '</div>'
+                        + camposHtml('pos', g, sel) + '</div>'
                         + '<div style="flex-shrink:0">' + etiqueta + '</div></div>';
                 }).join('');
             }
@@ -4700,7 +4766,8 @@
                         : '<span style="font-size:9px;background:#00000080;border:1px solid #374151;padding:2px 6px;border-radius:5px;color:' + (cabeNoCap ? '#ff4d6d' : '#4b5563') + '">+' + n.valor + ' pt</span>';
                     return '<div' + clique + ' style="background:#111827;border:1px solid ' + (sel ? '#ff005588' : '#1f2937') + ';border-radius:12px;padding:10px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:' + (jaTem ? 'default' : (cabeNoCap ? 'pointer' : 'not-allowed')) + ';opacity:' + (cabeNoCap ? '1' : '.5') + '">'
                         + '<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;color:' + cor + ';margin-bottom:2px">' + n.nome + '</div>'
-                        + '<div style="font-size:10px;color:#6b7280;line-height:1.35">' + (n.desc || '') + '</div></div>'
+                        + '<div style="font-size:10px;color:#6b7280;line-height:1.35">' + (n.desc || '') + '</div>'
+                        + camposHtml('neg', n, sel) + '</div>'
                         + '<div style="flex-shrink:0">' + etiqueta + '</div></div>';
                 }).join('');
                 return cabecalho + itens;
