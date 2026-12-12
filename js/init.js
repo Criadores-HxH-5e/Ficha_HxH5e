@@ -190,191 +190,114 @@ function closeHatsuCreator() {
             overlay.addEventListener('click', e => { if(e.target === overlay) overlay.remove(); });
         };
 
-        // ── Modal de Bônus de Talento — exibido após o primeiro Hatsu ──────────
+        // ── Bônus de Genialidade — exibido após os 5 Graus do Primeiro Hatsu ──────
+        // rev. 11/12, reescrito. O que havia antes:
+        //   • o Talentoso escolhia UMA entre quatro características fixas (dano, alcance,
+        //     área, duração) — Emissão não podia pôr no Acerto, Manipulação não podia na CD;
+        //   • o Ultimate escolhia entre "+5 P.N neste Hatsu", que gravava bonusPNExtra e
+        //     NINGUÉM lia, e "+5 Graus livres", que virava um número só exibido na ficha,
+        //     sem lugar nenhum para gastar. As duas opções do Ultimate eram mortas;
+        //   • havia um tier 'Excelente' que o livro não tem.
+        // Agora os dois tiers alimentam um POOL do personagem (talentBonus.pool), gasto ao
+        // longo da criação dos Hatsus e distribuído no mesmo painel dos 5 Graus — que já
+        // respeita o teto do nível e as características permitidas pela categoria.
         window._showTalentBonusModal = function(char, genTier, hatsuData) {
-            const tierColors = {
-                'Talentoso': '#60a5fa', 'Excelente': '#a78bfa',
-                'Gênio': '#fbbf24', 'Ultimate': '#ff4df7'
-            };
+            const tierColors = { 'Talentoso': '#60a5fa', 'Gênio': '#fbbf24', 'Ultimate': '#ff4df7' };
             const tc = tierColors[genTier] || '#60a5fa';
+            const CONCEDE = { 'Talentoso': 2, 'Ultimate': 5 };
+            const ganho = CONCEDE[genTier] || 0;
 
-            const isTalentoso = genTier === 'Talentoso' || genTier === 'Excelente';
-            const isUltimate  = genTier === 'Ultimate';
+            // Concede uma vez só. Sem esta marca, reabrir o primeiro Hatsu daria o pool de novo.
+            if (!char.talentBonus) char.talentBonus = {};
+            if (ganho > 0 && !char.talentBonus.concedido) {
+                char.talentBonus.pool = (parseInt(char.talentBonus.pool) || 0) + ganho;
+                char.talentBonus.concedido = genTier;
+                saveCharacter(char);
+            }
+
+            const livres = window.grausTalentoLivres ? window.grausTalentoLivres(char) : ganho;
+            const hIdx = Math.max(0, (char.hatsus || []).findIndex(function (x) { return x && hatsuData && x.id === hatsuData.id; }));
 
             const overlay = document.createElement('div');
             overlay.id = 'talent-bonus-overlay';
-            overlay.style.cssText = 'position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;font-family:Rajdhani,sans-serif';
+            overlay.style.cssText = 'position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;'
+                + 'justify-content:center;z-index:9999;padding:20px;font-family:Rajdhani,sans-serif';
 
-            // rev. Manual 2.0 — os +2 Graus do Talentoso somam ao que o Hatsu já tem na mesma
-            // característica (restrições/efeitos + 5 Graus do 1º Hatsu). Não pode estourar o teto
-            // combinado (calcMaxGrauPorCaracteristica: +5 nas peculiaridades da categoria).
-            const classeParaCapTalento = (hatsuData && hatsuData.classe) || char.class || '';
-            function _capInfoTalento(id) {
-                if (!window.calcGrausPotenciaPorCaracteristica || !window.calcMaxGrauPorCaracteristica || !hatsuData) {
-                    return { blocked: false, atual: 0, cap: Infinity };
-                }
-                const baseTotals = window.calcGrausPotenciaPorCaracteristica(hatsuData, char.level);
-                const atual = (baseTotals[id] || 0) + 2;
-                const cap = window.calcMaxGrauPorCaracteristica(char.level, classeParaCapTalento, id);
-                return { blocked: cap !== Infinity && atual > cap, atual, cap };
-            }
+            const corpo = ganho > 0
+                ? 'Você recebe <b style="color:' + tc + '">+' + ganho + ' Graus de Potência</b>, '
+                  + (genTier === 'Ultimate'
+                      ? 'além dos 5 iniciais, para distribuir como quiser no decorrer da criação dos seus Hatsus.'
+                      : 'para o seu Primeiro Hatsu.')
+                  + '<br><br>Você tem <b style="color:' + tc + '">' + livres + ' livre' + (livres !== 1 ? 's' : '') + '</b> '
+                  + 'e pode distribuir agora ou depois, pelo botão 💠 na tela de cada Hatsu.'
+                : 'Seu XP já é multiplicado por <b style="color:' + tc + '">1,5×</b> automaticamente, '
+                  + 'em qualquer situação. Não há nada para escolher aqui.';
 
-            // Graus options for Talentoso
-            const grauOpts = isTalentoso ? [
-                Object.assign({ id:'dano',    label:'+2 Graus de Dano', desc:'Aumenta o dado base de dano do hatsu em 2 passos' }, _capInfoTalento('dano')),
-                Object.assign({ id:'alcance', label:'+2 Graus de Alcance', desc:'+3m de alcance por grau' }, _capInfoTalento('alcance')),
-                Object.assign({ id:'area',    label:'+2 Graus de Área', desc:'+1,5m de área por grau' }, _capInfoTalento('area')),
-                Object.assign({ id:'duracao', label:'+2 Graus de Duração', desc:'+1 rodada por grau' }, _capInfoTalento('duracao')),
-                { id:'livre',   label:'Guardar como Graus Livres', desc:'Use quando quiser, em qualquer Hatsu futuro', blocked:false },
-            ] : [];
-
-            // Ultimate bonus options
-            const ultOpts = isUltimate ? [
-                { id:'pn_hatsu',  label:'+5 P.N neste Hatsu', desc:'Adiciona 5 pontos extras de NEN para este Hatsu agora' },
-                { id:'graus_5',   label:'+5 Graus de Potência livres', desc:'Guarde e use quando quiser em qualquer Hatsu' },
-            ] : [];
-
-            const opts = isTalentoso ? grauOpts : isUltimate ? ultOpts : [];
-
-            overlay.innerHTML = `
-                <div style="background:#0d1117;border:2px solid ${tc};border-radius:20px;padding:24px;width:100%;max-width:380px;box-shadow:0 0 40px ${tc}44;max-height:90vh;overflow-y:auto">
-                    <div style="text-align:center;margin-bottom:16px">
-                        <div style="font-size:24px;margin-bottom:6px">${isUltimate?'👑':isTalentoso?'✨':'✨'}</div>
-                        <div style="font-family:Orbitron,sans-serif;font-weight:900;font-size:13px;color:${tc};text-transform:uppercase;letter-spacing:2px">${genTier} — Bônus de Talento</div>
-                        <div style="font-size:10px;color:#9ca3af;margin-top:6px;line-height:1.5">
-                            ${isTalentoso
-                                ? 'Seu talento natural concede <b style="color:'+tc+'">+2 Graus de Potência</b> para o seu Primeiro Hatsu.<br>Escolha como deseja aplicá-los:'
-                                : isUltimate
-                                    ? 'Nível lendário. Além do XP dobrado, você recebe um bônus extra.<br>Escolha como aplicar:'
-                                    : 'Seu XP já é multiplicado por 1,5× automaticamente em todas as situações.'}
-                        </div>
-                    </div>
-
-                    ${opts.length > 0 ? `
-                    <div id="talent-opts-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
-                        ${opts.map((o,i) => `
-                        <div ${o.blocked ? '' : `onclick="window._selectTalentOpt('${o.id}',${i})"`}
-                            id="talent-opt-${i}"
-                            style="padding:12px 14px;border-radius:12px;border:2px solid #1f2937;background:#0a0f1a;cursor:${o.blocked?'not-allowed':'pointer'};transition:all .15s;opacity:${o.blocked?'0.45':'1'}">
-                            <div style="font-size:11px;font-weight:700;color:#e5e7eb">${o.label}</div>
-                            <div style="font-size:9px;color:#9ca3af;margin-top:3px">${o.desc}</div>
-                            ${o.blocked ? `<div style="font-size:8px;color:#f87171;margin-top:4px;font-weight:700">⚠ Excede o limite de Grau de Potência (${o.atual}/${o.cap})</div>` : ''}
-                        </div>`).join('')}
-                    </div>
-                    <button id="talent-confirm-btn" disabled onclick="window._confirmTalentBonus()"
-                        style="width:100%;padding:13px;border-radius:10px;background:#374151;border:none;color:#6b7280;font-family:Orbitron,sans-serif;font-weight:900;font-size:11px;text-transform:uppercase;cursor:not-allowed;letter-spacing:1px;transition:all .2s">
-                        Confirmar
-                    </button>` : `
-                    <button onclick="document.getElementById('talent-bonus-overlay').remove()"
-                        style="width:100%;padding:13px;border-radius:10px;background:${tc};color:#000;border:none;font-family:Orbitron,sans-serif;font-weight:900;font-size:11px;text-transform:uppercase;cursor:pointer;letter-spacing:1px">
-                        Entendido ✓
-                    </button>`}
-                </div>`;
+            overlay.innerHTML = '<div style="background:#0d1117;border:2px solid ' + tc + ';border-radius:20px;padding:24px;'
+                + 'width:100%;max-width:380px;box-shadow:0 0 40px ' + tc + '44">'
+                + '<div style="text-align:center;margin-bottom:16px">'
+                +   '<div style="font-size:24px;margin-bottom:6px">' + (genTier === 'Ultimate' ? '👑' : genTier === 'Gênio' ? '✨' : '💠') + '</div>'
+                +   '<div style="font-family:Orbitron,sans-serif;font-weight:900;font-size:13px;color:' + tc + ';'
+                +     'text-transform:uppercase;letter-spacing:2px">' + genTier + '</div>'
+                +   '<div style="font-size:10px;color:#9ca3af;margin-top:8px;line-height:1.6">' + corpo + '</div>'
+                + '</div>'
+                + '<div style="display:flex;gap:8px">'
+                + (ganho > 0 && livres > 0
+                    ? '<button onclick="window._fecharTalentBonus();window._abrirGrausTalento(' + hIdx + ')" '
+                      + 'style="flex:1;padding:11px;border-radius:10px;background:' + tc + '22;border:1px solid ' + tc
+                      + ';color:' + tc + ';font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer">Distribuir agora</button>'
+                    : '')
+                +   '<button onclick="window._fecharTalentBonus()" style="flex:1;padding:11px;border-radius:10px;'
+                +     'background:#1f2937;border:1px solid #374151;color:#9ca3af;font-size:10px;font-weight:900;'
+                +     'text-transform:uppercase;letter-spacing:1px;cursor:pointer">'
+                +     (ganho > 0 && livres > 0 ? 'Guardar para depois' : 'Entendi') + '</button>'
+                + '</div></div>';
 
             document.body.appendChild(overlay);
-
-            overlay._selectedOpt = null;
-            overlay._opts = opts;
-            overlay._tc = tc;
-            overlay._hatsuData = hatsuData;
-            overlay._char = char;
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+        };
+        window._fecharTalentBonus = function () {
+            const o = document.getElementById('talent-bonus-overlay');
+            if (o) o.remove();
         };
 
-        window._selectTalentOpt = function(id, idx) {
-            const overlay = document.getElementById('talent-bonus-overlay');
-            if (!overlay) return;
-            overlay._selectedOpt = id;
-            const tc = overlay._tc;
-            overlay._opts.forEach((o, i) => {
-                const el = document.getElementById('talent-opt-' + i);
-                if (!el) return;
-                el.style.borderColor = i === idx ? tc : '#1f2937';
-                el.style.background = i === idx ? tc + '18' : '#0a0f1a';
-                el.querySelector('div').style.color = i === idx ? tc : '#e5e7eb';
-            });
-            const btn = document.getElementById('talent-confirm-btn');
-            if (btn) {
-                btn.disabled = false;
-                btn.style.background = tc;
-                btn.style.color = '#000';
-                btn.style.cursor = 'pointer';
-                btn.style.boxShadow = '0 0 16px ' + tc + '55';
-            }
+        // Abre o painel de distribuição do pool de Talento para um Hatsu. O orçamento é o
+        // que sobra do pool mais o que já está neste Hatsu, para a redistribuição ser livre.
+        window._abrirGrausTalento = function (hatsuIdx) {
+            const char = state.currentChar;
+            if (!char) return;
+            const idx = parseInt(hatsuIdx) || 0;
+            const h = (char.hatsus || [])[idx];
+            if (!h) return;
+            const livres = window.grausTalentoLivres ? window.grausTalentoLivres(char) : 0;
+            const neste = ['dano','alcance','area','duracao','acerto','cd','atributos','custo','alvos']
+                .reduce(function (s, k) { return s + (parseInt((h.grausTalento || {})[k]) || 0); }, 0);
+            window._showPrimeiroHatsuModal(char, idx, h, null,
+                { campo: 'grausTalento', total: livres + neste });
         };
 
-        window._confirmTalentBonus = function() {
-            const overlay = document.getElementById('talent-bonus-overlay');
-            if (!overlay) return;
-            const opt = overlay._selectedOpt;
-            const char = overlay._char;
-            const hatsuData = overlay._hatsuData;
-            if (!opt) return;
-
-            if (!char.talentBonus) char.talentBonus = {};
-
-            if (opt === 'pn_hatsu') {
-                // Adds 5 extra PN to this hatsu — stored on char as bonus pool used in hatsu detail
-                char.talentBonus.pnExtra = 5;
-                char.talentBonus.applied = 'pn_hatsu';
-                // Mark on the hatsu itself
-                const hIdx = char.hatsus.findIndex(h => h.id === hatsuData.id);
-                if (hIdx >= 0) char.hatsus[hIdx].bonusPNExtra = 5;
-            } else if (opt === 'graus_5') {
-                char.talentBonus.grausLivres = (char.talentBonus.grausLivres || 0) + 5;
-                char.talentBonus.applied = 'graus_5';
-            } else if (opt === 'livre') {
-                char.talentBonus.grausLivres = (char.talentBonus.grausLivres || 0) + 2;
-                char.talentBonus.applied = 'graus_livres';
-            } else {
-                // Apply to this hatsu's damage table directly — revalida o teto de Grau de Potência
-                // (mesma regra do modal dos 5 Graus do 1º Hatsu) antes de gravar, por segurança.
-                const hIdx = char.hatsus.findIndex(h => h.id === hatsuData.id);
-                const targetH = hIdx >= 0 ? char.hatsus[hIdx] : hatsuData;
-                if (window.calcGrausPotenciaPorCaracteristica && window.calcMaxGrauPorCaracteristica) {
-                    const classe = targetH.classe || char.class;
-                    const baseTotals = window.calcGrausPotenciaPorCaracteristica(Object.assign({}, targetH, { bonusGraus: null }), char.level);
-                    const atual = (baseTotals[opt] || 0) + 2;
-                    const cap = window.calcMaxGrauPorCaracteristica(char.level, classe, opt);
-                    if (cap !== Infinity && atual > cap) {
-                        if (window._hShowGrauLimiteToast) {
-                            const LABELS = { dano:'🔥 Dano/Cura', alcance:'📏 Alcance', area:'🔵 Área', duracao:'⏱️ Duração',
-                                             acerto:'⚔️ Acerto', cd:'🎯 CD do TR', atributos:'🧠 Atributos' };
-                            window._hShowGrauLimiteToast(LABELS[opt] || opt, atual, cap, char.level || 1);
-                        }
-                        return;
-                    }
-                }
-                char.talentBonus.applied = opt;
-                char.talentBonus.grausHatsu = { tipo: opt, valor: 2, hatsuId: hatsuData.id };
-                if (hIdx >= 0) char.hatsus[hIdx].bonusGraus = { tipo: opt, valor: 2 };
-            }
-
-            saveCharacter(char);
-            overlay.remove();
-            render(true);
-        };
 
         // ── Modal de distribuição dos 5 Graus do Primeiro Hatsu ───────────────
-        window._showPrimeiroHatsuModal = function(char, hatsuIdx, hatsuData, genTier) {
+        // `opts` deixa este mesmo modal servir aos dois pools de Graus de Potência: os 5 do
+        // Primeiro Hatsu (padrão) e o pool de Talento do Talentoso/Ultimate. É de propósito
+        // reaproveitar: toda a conta de teto, o radar por característica e o seletor de
+        // atributo já estão aqui e testados — um segundo modal seria uma segunda verdade.
+        window._showPrimeiroHatsuModal = function(char, hatsuIdx, hatsuData, genTier, opts) {
+            opts = opts || {};
+            const CAMPO = opts.campo || 'primeiroHatsuGraus';
+            const EH_TALENTO = CAMPO === 'grausTalento';
             const h = char.hatsus[hatsuIdx];
             const hatsuClasse = (h && h.classe) || char.class || '';
             const catDB = (window.HATSU_DB && window.HATSU_DB.categorias[hatsuClasse]) || {};
             const tc = catDB.cor || '#00ff88';
-            const TOTAL = 5;
+            // No Talento o orçamento é o que SOBRA do pool do personagem mais o que já está
+            // alocado neste Hatsu — senão reabrir o painel mostraria 0 disponível.
+            const TOTAL = opts.total != null ? opts.total : 5;
 
-            const GRAUS_POR_CAT = {
-                // Acerto saiu de Reforço/Intensificação: era duplicado, porque Atributos já
-                // melhora a jogada de ataque (e as perícias). Mesma decisão de
-                // GRAU_OPCOES_POR_CATEGORIA em hatsu-detail.js.
-                'INTENSIFICAÇÃO': ['atributos', 'dano', 'custo'],
-                'REFORÇO':        ['atributos', 'dano', 'custo'],
-                'TRANSMUTAÇÃO':   ['area', 'dano', 'custo'],
-                'MATERIALIZAÇÃO': ['alcance', 'area', 'duracao', 'custo'],
-                'CONJURAÇÃO':     ['alcance', 'area', 'duracao', 'custo'],
-                'ESPECIALIZAÇÃO': ['alcance', 'area', 'dano', 'duracao', 'cd', 'custo'],
-                'MANIPULAÇÃO':    ['alcance', 'area', 'alvos', 'duracao', 'cd', 'custo'],
-                'EMISSÃO':        ['acerto', 'alcance', 'area', 'custo'],
-            };
+            // Vinha duplicado aqui e em hatsu-detail.js (CATEGORIA_CARACTERISTICAS_GRAU),
+            // com o mesmo conteúdo e comentários gêmeos. Agora há uma só lista: duas cópias
+            // da mesma regra divergem no primeiro ajuste que alguém faz em uma delas.
+            const GRAUS_POR_CAT = window.CATEGORIA_CARACTERISTICAS_GRAU || {};
            const GRAU_INFO = {
     acerto:    { label: '⚔️ Acerto',           desc: '+1 na jogada de ataque' },
     atributos: { label: '💪 Atributos',        desc: '+1 em atributo ou perícia' },
@@ -388,7 +311,7 @@ function closeHatsuCreator() {
 };
 
             const available = GRAUS_POR_CAT[hatsuClasse] || ['dano', 'custo'];
-            const existing = h.primeiroHatsuGraus || {};
+            const existing = h[CAMPO] || {};
             const alloc = {};
             available.forEach(k => alloc[k] = existing[k] || 0);
 
@@ -403,7 +326,9 @@ function closeHatsuCreator() {
             // também, porque este modal consulta calcMaxGrauPorCaracteristica por chave.
             const TRACKED_KEYS = ['dano', 'alcance', 'area', 'duracao', 'acerto', 'cd',
                                   'atributos', 'custo', 'alvos'];
-            const baseShim = Object.assign({}, h, { primeiroHatsuGraus: null });
+            // Zera só o campo DESTE pool: o outro continua contando como base, para os dois
+            // dividirem o mesmo teto em vez de cada um enxergar o teto inteiro para si.
+            const baseShim = Object.assign({}, h); baseShim[CAMPO] = null;
             const baseTotals = window.calcGrausPotenciaPorCaracteristica ? window.calcGrausPotenciaPorCaracteristica(baseShim, char.level) : {};
             const grauMaxByKey = {};
             TRACKED_KEYS.forEach(k => {
@@ -411,7 +336,7 @@ function closeHatsuCreator() {
             });
 
             const overlay = document.createElement('div');
-            overlay.id = 'primeiro-hatsu-overlay';
+            overlay.id = EH_TALENTO ? 'graus-talento-overlay' : 'primeiro-hatsu-overlay';
             overlay.style.cssText = 'position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;font-family:Rajdhani,sans-serif';
 
             // Quando o grau vai para "Atributos", o jogador precisa dizer QUAL atributo —
@@ -440,7 +365,11 @@ function closeHatsuCreator() {
                 const total = ['acerto','atributos','dano','alcance','area','duracao','cd','alvos','custo']
                     .reduce(function (s, k) { return s + (alloc[k] || 0); }, 0);
                 const remaining = TOTAL - total;
-                const done = total === TOTAL;
+                // O painel dos 5 Graus exige gastar os 5 — e uma distribuicao fechada.
+                // O pool de Talento NAO: e gasto "no decorrer da criacao dos Hatsus", logo o
+                // jogador precisa poder aplicar parte agora e guardar o resto para o proximo
+                // Hatsu. Sem isso o pool so funcionaria despejado inteiro num Hatsu so.
+                const done = EH_TALENTO ? (total <= TOTAL) : (total === TOTAL);
                 const rowsHtml = available.map(k => {
                     const info = GRAU_INFO[k] || { label: k, desc: '' };
                     const val = alloc[k] || 0;
@@ -479,14 +408,14 @@ function closeHatsuCreator() {
                 overlay.innerHTML = `
                 <div style="background:#0d1117;border:2px solid ${tc};border-radius:20px;padding:24px;width:100%;max-width:380px;box-shadow:0 0 40px ${tc}44;max-height:90vh;overflow-y:auto">
                     <div style="text-align:center;margin-bottom:16px">
-                        <div style="font-size:24px;margin-bottom:6px">⭐</div>
-                        <div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;color:${tc};text-transform:uppercase;letter-spacing:2px">5 Graus do 1º Hatsu</div>
+                        <div style="font-size:24px;margin-bottom:6px">${EH_TALENTO ? '💠' : '⭐'}</div>
+                        <div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;color:${tc};text-transform:uppercase;letter-spacing:2px">${EH_TALENTO ? 'Graus de Talento' : '5 Graus do 1º Hatsu'}</div>
                         <div style="font-size:9px;color:#9ca3af;margin-top:6px;line-height:1.5">
-                            Distribua <b style="color:${tc}">5 Graus de Potência</b> entre as características permitidas pela categoria <b style="color:${tc}">${hatsuClasse}</b>.
+                            Distribua <b style="color:${tc}">${TOTAL} Grau${TOTAL !== 1 ? 's' : ''} de Potência</b> entre as características permitidas pela categoria <b style="color:${tc}">${hatsuClasse}</b>.${EH_TALENTO ? '<br>Pode aplicar só uma parte: o que sobrar fica no pool para outro Hatsu.' : ''}
                         </div>
                         <div style="margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;background:${done?tc+'22':'#1f2937'};border:1px solid ${done?tc+'55':'#374151'}">
-                            <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:18px;color:${done?tc:'#9ca3af'}">${total}/5</span>
-                            <span style="font-size:9px;color:#6b7280">${remaining>0?remaining+' restante'+(remaining>1?'s':''):'Completo ✓'}</span>
+                            <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:18px;color:${done?tc:'#9ca3af'}">${total}/${TOTAL}</span>
+                            <span style="font-size:9px;color:#6b7280">${remaining>0?(remaining+(EH_TALENTO?' no pool':' restante'+(remaining>1?'s':''))):'Completo ✓'}</span>
                         </div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">${rowsHtml}</div>
@@ -524,16 +453,18 @@ function closeHatsuCreator() {
             window._confirmPrimeiroHatsu = function() {
                 const total = ['acerto','atributos','dano','alcance','area','duracao','cd','alvos','custo']
                     .reduce(function (s, k) { return s + (alloc[k] || 0); }, 0);
-                if (total !== TOTAL) return;
+                if (EH_TALENTO ? (total > TOTAL) : (total !== TOTAL)) return;
                 if ((alloc.atributos || 0) > 0 && !alloc._atributosAttr) {
                     alert('Escolha em qual atributo os Graus de Atributos serão aplicados.');
                     return;
                 }
-                char.hatsus[hatsuIdx].primeiroHatsuGraus = Object.assign({}, alloc);
+                char.hatsus[hatsuIdx][CAMPO] = Object.assign({}, alloc);
                 saveCharacter(char);
                 overlay.remove();
                 render(true);
-                if (genTier && ['Talentoso','Excelente','Gênio','Ultimate'].includes(genTier)) {
+                // O bônus de genialidade entra depois dos 5 Graus — e só nessa passagem,
+                // nunca quando o jogador está distribuindo o próprio pool de Talento.
+                if (!EH_TALENTO && genTier && ['Talentoso','Gênio','Ultimate'].includes(genTier)) {
                     window._showTalentBonusModal(char, genTier, hatsuData);
                 }
             };

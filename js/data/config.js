@@ -1757,6 +1757,44 @@ window.calcReacoesMax = function (char) {
 // Há duas naturezas de bônus, e misturá-las dá número errado:
 //   • bônus de VALOR  — ri_e1: +2 no valor, o que dá +1 no modificador
 //   • bônus de MODIFICADOR — GYO: "+3 temporário ao MODIFICADOR de FOR, DES ou CON"
+// ── Pool de Graus de Potência do Talento (Talentoso +2 / Ultimate +5) ───────
+// O pool é do PERSONAGEM e gasto ao longo da criação dos Hatsus, não de um Hatsu só.
+// Cada Hatsu guarda a sua fatia em h.grausTalento, na mesma forma de primeiroHatsuGraus
+// — é de propósito: aquele formato já é aplicado em 8 das 9 características, então o
+// pool herda os caminhos que já funcionam em vez de abrir um terceiro mecanismo.
+window.grausTalentoPool = function (char) {
+    const tb = (char || {}).talentBonus || {};
+    return Math.max(0, parseInt(tb.pool) || 0);
+};
+window.grausTalentoUsados = function (char) {
+    return ((char || {}).hatsus || []).reduce(function (soma, h) {
+        const gt = (h || {}).grausTalento || {};
+        return soma + ['dano', 'alcance', 'area', 'duracao', 'acerto', 'cd', 'atributos', 'custo', 'alvos']
+            .reduce(function (s, k) { return s + (parseInt(gt[k]) || 0); }, 0);
+    }, 0);
+};
+window.grausTalentoLivres = function (char) {
+    return Math.max(0, window.grausTalentoPool(char) - window.grausTalentoUsados(char));
+};
+
+// Graus de Potência investidos em ATRIBUTOS, por Hatsu. Cada grau vale +2 no VALOR do
+// atributo — a mesma conta do efeito Aumento de Atributo — e portanto +1 no modificador,
+// que por consequência sobe as perícias daquele atributo.
+// Devolve lista porque as duas fontes podem apontar para atributos diferentes.
+window.grausAtributoDoHatsu = function (h, idx) {
+    const out = [];
+    if (!h) return out;
+    const ph = h.primeiroHatsuGraus || {};
+    if (idx === 0 && (parseInt(ph.atributos) || 0) > 0 && ph._atributosAttr) {
+        out.push({ attr: ph._atributosAttr, graus: parseInt(ph.atributos), fonte: '⭐ 1º Hatsu' });
+    }
+    const gt = h.grausTalento || {};
+    if ((parseInt(gt.atributos) || 0) > 0 && gt._atributosAttr) {
+        out.push({ attr: gt._atributosAttr, graus: parseInt(gt.atributos), fonte: '💠 Talento' });
+    }
+    return out;
+};
+
 window.calcAtributoEfetivo = function (char, attr) {
     const base = (((char || {}).attributes || {})[attr] || {}).value || 10;
     let bonusValor = 0, bonusMod = 0;
@@ -1788,6 +1826,17 @@ window.calcAtributoEfetivo = function (char, attr) {
             bonusValor += n * 2;
             fontes.push({ nome: 'Aumento de Atributo (' + (h.nome || ('Hatsu ' + (i + 1))) + ')', valor: '+' + (n * 2) });
         }
+
+        // Graus de Potência em Atributos: +2 no valor por grau, igual ao Aumento de
+        // Atributo acima. Antes desta revisão o modal coletava os graus E o atributo
+        // escolhido, e nada no app lia nenhum dos dois — o benefício não existia.
+        // Mesma regra de ativação do ri_e1: é Grau do Hatsu, vale com o Hatsu ligado.
+        (window.grausAtributoDoHatsu ? window.grausAtributoDoHatsu(h, i) : []).forEach(function (g) {
+            if (g.attr !== attr) return;
+            bonusValor += g.graus * 2;
+            fontes.push({ nome: g.fonte + ' — Atributos (' + (h.nome || ('Hatsu ' + (i + 1))) + ')',
+                          valor: '+' + (g.graus * 2) });
+        });
 
         // Potencial Liberado (ri_e30): Torso → CON, Troglodita → FOR, Cirurgião → DES.
         // Mesma regra de ativação: é efeito de Hatsu, vale enquanto o Hatsu estiver

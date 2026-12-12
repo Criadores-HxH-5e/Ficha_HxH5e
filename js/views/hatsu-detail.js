@@ -476,6 +476,17 @@ window.calcGrausPotenciaPorCaracteristica = function(h, charLevel) {
     totals.duracao += ph.duracao || 0;
     totals.acerto  += ph.acerto  || 0;
     totals.cd      += ph.cd      || 0;
+    // rev. 11/12 — estas tres ficavam de fora da contagem. O modal dos 5 Graus oferece
+    // as nove caracteristicas, mas Atributos, Reducao de Custo e Numero de Alvos nao
+    // eram somados em lugar nenhum: o jogador gastava e nada aparecia.
+    totals.atributos += ph.atributos || 0;
+    totals.custo     += ph.custo     || 0;
+    totals.alvos     += ph.alvos     || 0;
+
+    // Pool de Talento (Talentoso +2 / Ultimate +5) alocado NESTE Hatsu. Vale para
+    // qualquer Hatsu, nao so o primeiro, porque o pool e gasto ao longo da criacao.
+    const _gt = h.grausTalento || {};
+    Object.keys(totals).forEach(function (k) { totals[k] += parseInt(_gt[k]) || 0; });
 
     // Bônus de Talento (Talentoso/Ultimate) aplicado a este Hatsu
     if (h.bonusGraus && totals[h.bonusGraus.tipo] !== undefined) {
@@ -787,6 +798,7 @@ window.calcDuracaoHatsu = function (h, char) {
     }
     const ph = h.primeiroHatsuGraus || {};
     rod += ph.duracao || 0;
+    if (h.grausTalento) rod += parseInt(h.grausTalento.duracao) || 0;
     if (h.bonusGraus && h.bonusGraus.tipo === 'duracao') rod += h.bonusGraus.valor || 0;
 
     // ── Fontes que só existiam na tela do Hatsu ─────────────────────────────────
@@ -825,7 +837,8 @@ window.calcHatsuAuraCostFinal = function(h, idx, idsModo) {
         pureRestrictions: h.pureRestrictions || {},
     };
     const cc = window.calcAuraCost(fakeHb);
-    const phgCusto = (idx === 0 && h.primeiroHatsuGraus && h.primeiroHatsuGraus.custo) ? h.primeiroHatsuGraus.custo : 0;
+    const phgCusto = ((idx === 0 && h.primeiroHatsuGraus && h.primeiroHatsuGraus.custo) ? h.primeiroHatsuGraus.custo : 0)
+                   + ((h.grausTalento && parseInt(h.grausTalento.custo)) || 0);
     // Piso de 5%, igual ao do calcAuraCost. Com 10% aqui, os Graus de Potência do 1º
     // Hatsu mandados para Redução de Custo paravam de valer a partir dos 10%.
     const pct = Math.max(5, cc.pct - phgCusto * 5);
@@ -1563,6 +1576,10 @@ function renderHatsuDetail(container) {
         totalGraus += h.primeiroHatsuGraus.dano;
         grauSources.push({ nome: '⭐ 1º Hatsu (Dano)', graus: h.primeiroHatsuGraus.dano });
     }
+    if (h.grausTalento && parseInt(h.grausTalento.dano)) {
+        totalGraus += parseInt(h.grausTalento.dano);
+        grauSources.push({ nome: '💠 Talento (Dano)', graus: parseInt(h.grausTalento.dano) });
+    }
 
     // rev.: a seleção de restrições/efeitos nunca é bloqueada por ultrapassar o teto de Grau de
     // Potência (ver hatsu-creator.js) — mas mecanicamente só o valor até o teto é aplicado aqui. O
@@ -2161,6 +2178,12 @@ function renderHatsuDetail(container) {
         acertoBonus += h.primeiroHatsuGraus.acerto;
         acertoBonusSources.push({ nome: '⭐ 1º Hatsu', bonus: h.primeiroHatsuGraus.acerto });
     }
+    // O Talento podia ir para Acerto na regra, mas nao havia leitura: entrava no teto
+    // e nunca na rolagem. Agora entra aqui, antes do clamp, como as demais fontes.
+    if (h.grausTalento && parseInt(h.grausTalento.acerto)) {
+        acertoBonus += parseInt(h.grausTalento.acerto);
+        acertoBonusSources.push({ nome: '💠 Talento', bonus: parseInt(h.grausTalento.acerto) });
+    }
     // Nunca deixa o bônus de acerto ultrapassar o teto do nível — excedente reservado, aplicado
     // automaticamente quando o teto do nível aumentar.
     let acertoGrauReservado = 0;
@@ -2293,6 +2316,10 @@ function renderHatsuDetail(container) {
     if (idx === 0 && h.primeiroHatsuGraus && h.primeiroHatsuGraus.cd) {
         cdBonusTotal += h.primeiroHatsuGraus.cd;
         cdBonusSources.push({ nome: '⭐ 1º Hatsu', bonus: h.primeiroHatsuGraus.cd });
+    }
+    if (h.grausTalento && parseInt(h.grausTalento.cd)) {
+        cdBonusTotal += parseInt(h.grausTalento.cd);
+        cdBonusSources.push({ nome: '💠 Talento', bonus: parseInt(h.grausTalento.cd) });
     }
 
     // Nunca deixa o bônus de CD ultrapassar o teto do nível — excedente reservado, aplicado
@@ -3131,6 +3158,12 @@ function renderHatsuDetail(container) {
         if (_phg.area)    areaBonus.push({ valor: _phg.area * 1.5, fonte: '⭐ 1º Hatsu (Área)', grau: _phg.area });
         if (_phg.duracao) duracaoBonus.push({ valor: _phg.duracao, fonte: '⭐ 1º Hatsu (Duração)', unidade: 'rodada', grau: _phg.duracao });
     }
+    if (h.grausTalento) {
+        const _gtb = h.grausTalento;
+        if (parseInt(_gtb.alcance)) alcanceBonus.push({ valor: parseInt(_gtb.alcance) * 1.5, fonte: '💠 Talento (Alcance)', grau: parseInt(_gtb.alcance) });
+        if (parseInt(_gtb.area))    areaBonus.push({ valor: parseInt(_gtb.area) * 1.5, fonte: '💠 Talento (Área)', grau: parseInt(_gtb.area) });
+        if (parseInt(_gtb.duracao)) duracaoBonus.push({ valor: parseInt(_gtb.duracao), fonte: '💠 Talento (Duração)', unidade: 'rodada', grau: parseInt(_gtb.duracao) });
+    }
 
     // Bônus de Talento aplicado a alcance/área/duração
     if (h.bonusGraus) {
@@ -3430,6 +3463,7 @@ function renderHatsuDetail(container) {
         // 5 Graus do 1º Hatsu e Bônus Talentoso aplicados em alvos
         const ph = h.primeiroHatsuGraus || {};
         n += ph.alvos || 0;
+        if (h.grausTalento) n += parseInt(h.grausTalento.alvos) || 0;
         if (h.bonusGraus && h.bonusGraus.tipo === 'alvos') n += h.bonusGraus.valor || 0;
         // Juramento Imutável: +4 em todas as características da categoria
         if ((h.restricoes || []).includes('rg_e5') && !((h.pureRestrictions || {})['rg_e5'])) {
@@ -3876,6 +3910,40 @@ function renderHatsuDetail(container) {
         </div>`;
     }
 
+    // ── Seção Pool de Talento (Talentoso +2 / Ultimate +5) ──────────────────
+    // Fica em TODOS os Hatsus, não só no primeiro: o pool é do personagem e gasto no
+    // decorrer da criação dos Hatsus, então cada tela precisa poder receber a sua fatia.
+    // Antes deste ajuste o número do pool só aparecia na ficha, sem nenhum lugar para gastar.
+    let talentoSection = '';
+    const _poolTal = window.grausTalentoPool ? window.grausTalentoPool(char) : 0;
+    if (_poolTal > 0) {
+        const _gtH = h.grausTalento;
+        const _gtLivres = window.grausTalentoLivres ? window.grausTalentoLivres(char) : 0;
+        const _gtEntries = _gtH ? Object.entries(_gtH).filter(function (e) { return e[0].charAt(0) !== '_' && e[1] > 0; }) : [];
+        const _gtRows = _gtEntries.length > 0
+            ? _gtEntries.map(function (e) {
+                const info = _PH_LABELS[e[0]] || { icon: '💠', label: e[0], desc: '' };
+                const _qualAttr = (e[0] === 'atributos' && _gtH._atributosAttr) ? ' → ' + _gtH._atributosAttr : '';
+                return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1f2937">
+                    <span style="font-size:9px;color:#9ca3af">${info.icon} ${info.label}${_qualAttr} <span style="font-size:8px;color:#4b5563">(${info.desc})</span></span>
+                    <span style="font-size:11px;font-weight:900;color:#60a5fa">+${e[1]}</span>
+                </div>`;
+              }).join('')
+            : `<div style="font-size:9px;color:#4b5563;text-align:center;padding:6px 0">Nada deste pool aplicado neste Hatsu.</div>`;
+        talentoSection = `
+        <div style="background:#0d1117;border:2px solid #60a5fa33;border-radius:12px;padding:14px;margin-bottom:20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <div style="font-size:8px;font-weight:900;color:#60a5fa;text-transform:uppercase;letter-spacing:2px">💠 Graus de Talento</div>
+                <button onclick="window._abrirGrausTalento(${idx})" style="font-size:8px;padding:4px 10px;border-radius:8px;background:#60a5fa22;border:1px solid #60a5fa55;color:#60a5fa;font-family:'Orbitron',sans-serif;font-weight:900;cursor:pointer">Distribuir</button>
+            </div>
+            ${_gtRows}
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1f2937;display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:8px;color:#4b5563">Pool do personagem: ${_poolTal}</span>
+                <span style="font-size:9px;font-weight:900;color:${_gtLivres > 0 ? '#60a5fa' : '#4b5563'}">${_gtLivres} livre${_gtLivres !== 1 ? 's' : ''}</span>
+            </div>
+        </div>`;
+    }
+
     // ── Seção Grau Variável (X) — restrições cujo valor só é decidido no momento do uso ──────────
     const VARIAVEL_X_RESTR = {
         'rg_v1':  { nome: 'Canalizar Rodadas em Zetsu' },
@@ -4047,6 +4115,7 @@ function renderHatsuDetail(container) {
             ${copiaPerfeitaHtml}
 
             ${primeiroHatsuSection}
+            ${talentoSection}
             ${grauVariavelSection}
 
             <!-- Restrições -->
