@@ -715,15 +715,14 @@
 
                             const gnTiers = {
                                 'Normal':     { cor:'#6b7280', icon:'⚔️', beneficio: 'Evolução padrão do sistema.' },
-                                'Talentoso': { cor:'#60a5fa', icon:'💠', beneficio: '+2 Graus de Potência no Primeiro Hatsu.' },
+                                'Talentoso': { cor:'#60a5fa', icon:'💠', beneficio: '+2 Graus de Potência para o Primeiro Hatsu.' },
                                 'Gênio':     { cor:'#fbbf24', icon:'✨', beneficio: 'XP 1,5× em qualquer situação.' },
-                                'Ultimate':  { cor:'#ff4df7', icon:'👑', beneficio: 'XP dobrado + +5 Graus de Potência livres.' },
+                                'Ultimate':  { cor:'#ff4df7', icon:'👑', beneficio: 'XP dobrado + 5 Graus de Potência (além dos 5 iniciais) para distribuir no decorrer da criação dos Hatsus.' },
                                 // retrocompatibilidade com nomes antigos
                                 'Ótimo':     { cor:'#6b7280', icon:'⚔️', beneficio: 'Evolução padrão do sistema.' },
-                                'Excelente': { cor:'#a78bfa', icon:'💜', beneficio: '+2 Graus de Potência no Primeiro Hatsu.' },
                             };
                             const gnData = gnTiers[gn] || gnTiers['Normal'];
-                            const isSpecial = gn === 'Talentoso' || gn === 'Gênio' || gn === 'Ultimate' || gn === 'Excelente';
+                            const isSpecial = gn === 'Talentoso' || gn === 'Gênio' || gn === 'Ultimate';
 
                             const benefitBlock = isSpecial ? `
                                 <div style="margin-top:8px;background:#0d1117;border:1px solid ${gnData.cor}44;border-radius:8px;padding:8px;text-align:left">
@@ -763,11 +762,21 @@
                                         <span style="font-size:8px;color:#6b7280">${pnUsedAll} P.N Hatsus · ${pnDominio} P.N Domínio</span>
                                         <span style="font-size:8px;color:${pnFree<=0?'#ef4444':'#4b5563'}">${pnFree<=0?'Pool esgotado':pnFree+' livre'+(pnFree!==1?'s':'')}</span>
                                     </div>
-                                    ${(char.talentBonus&&char.talentBonus.grausLivres) ? `
-                                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1f2937;display:flex;justify-content:space-between;align-items:center">
-                                        <span style="font-size:8px;color:#60a5fa;font-weight:700">🔮 Graus de Potência livres</span>
-                                        <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;color:#60a5fa">+${char.talentBonus.grausLivres}</span>
-                                    </div>` : ''}
+                                    ${(window.grausTalentoPool && window.grausTalentoPool(char) > 0) ? (() => {
+                                        // Antes mostrava só um número solto (grausLivres), que não tinha
+                                        // onde ser gasto. Agora mostra pool, usado e livre, e o gasto
+                                        // acontece no botão 💠 da tela de cada Hatsu.
+                                        const _tp = window.grausTalentoPool(char);
+                                        const _tu = window.grausTalentoUsados(char);
+                                        const _tl = window.grausTalentoLivres(char);
+                                        return `
+                                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1f2937">
+                                        <div style="display:flex;justify-content:space-between;align-items:center">
+                                            <span style="font-size:8px;color:#60a5fa;font-weight:700">💠 Graus de Talento</span>
+                                            <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;color:${_tl>0?'#60a5fa':'#4b5563'}">${_tl}/${_tp}</span>
+                                        </div>
+                                        <div style="font-size:7px;color:#4b5563;margin-top:2px">${_tu} aplicado${_tu!==1?'s':''} nos Hatsus · ${_tl} livre${_tl!==1?'s':''} (distribua no 💠 da tela do Hatsu)</div>
+                                    </div>`; })() : ''}
                                 </div>
                             </div>`;
                         })()}
@@ -5302,35 +5311,49 @@
               +   '</div>'
               + '</div></div></div>';
         };
+        // Copia o que está nos campos para o state.
+        // Tem de acontecer ANTES de qualquer render que remonte o modal. Marcar uma
+        // propriedade chama render, o modal é reconstruído a partir do state, e sem esta
+        // colheita tudo que o jogador tinha digitado era apagado — era por isso que o item
+        // saía sem dano e, por consequência, não aparecia na seção de Ataques.
+        window._lerCamposItemProprio = function () {
+            const m = state.itemProprio; if (!m) return;
+            const CAMPOS = { name: 'ip-nome', dano: 'ip-dano', tipo_dano: 'ip-tipo', peso: 'ip-peso',
+                             custo: 'ip-custo', ca: 'ip-ca', livre: 'ip-livre', detalhe: 'ip-detalhe' };
+            Object.keys(CAMPOS).forEach(function (k) {
+                const el = document.getElementById(CAMPOS[k]);
+                // Campo ausente do DOM não zera o state: só sobrescreve o que existe mesmo.
+                if (el) m[k] = String(el.value == null ? '' : el.value);
+            });
+        };
         // A propriedade fixa é caixa de seleção: guarda no estado para sobreviver ao render.
         window._toggleTagItemProprio = function (t) {
             const m = state.itemProprio; if (!m) return;
+            window._lerCamposItemProprio();
             const i = m.tags.indexOf(t);
             if (i >= 0) m.tags.splice(i, 1); else m.tags.push(t);
             render(true);
         };
-        // Lê os campos do DOM só na hora de salvar, em vez de a cada tecla: evita render
-        // no meio da digitação (que faria o cursor saltar) e dispensa um setter por campo.
+        // Salva a partir do STATE, não do DOM: a colheita acima é a única porta de entrada,
+        // então o resultado é o mesmo com ou sem render pelo caminho.
         window._salvarItemProprio = function () {
             const m = state.itemProprio; if (!m) return;
-            const v = function (id) {
-                const el = document.getElementById(id);
-                return el ? String(el.value || '').trim() : '';
-            };
-            const nome = v('ip-nome');
+            window._lerCamposItemProprio();
+            const t = function (k) { return String(m[k] == null ? '' : m[k]).trim(); };
+            const nome = t('name');
             if (!nome) { alert('O item precisa de um nome.'); return; }
-            const livre = v('ip-livre').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+            const livre = t('livre').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
             const item = {
                 name: nome,
                 qty: (m.idx >= 0 ? ((state.currentChar.inventory[m.idx] || {}).qty || 1) : 1),
                 custom: true,
-                dano: v('ip-dano'),
-                tipo_dano: v('ip-tipo'),
-                peso: parseFloat(v('ip-peso')) || 0,
-                custo: parseInt(v('ip-custo')) || 0,
-                ca: v('ip-ca'),
+                dano: t('dano'),
+                tipo_dano: t('tipo_dano'),
+                peso: parseFloat(t('peso')) || 0,
+                custo: parseInt(t('custo')) || 0,
+                ca: t('ca'),
                 tags: m.tags.concat(livre),
-                detalhe: v('ip-detalhe'),
+                detalhe: t('detalhe'),
             };
             if (m.idx >= 0) state.currentChar.inventory[m.idx] = item;
             else state.currentChar.inventory.push(item);
