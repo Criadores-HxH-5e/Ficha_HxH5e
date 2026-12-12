@@ -2264,6 +2264,21 @@
             if (!rs || !rs.dice || !rs.hasBaseDmg) { alert('Este Hatsu não possui dano calculável.'); return; }
             const char = state.currentChar;
             const h = (char.hatsus||[])[state.hatsuDetailIdx];
+
+            // Ponto único de rolagem de dano do Hatsu, logo é aqui que a proibição morde.
+            // O Invencível (rm_e16) diz "o Hatsu não pode causar dano direto pelo usuário",
+            // mas isso vivia só na prosa da descrição: o jogador comprava dano e rolava.
+            // Bloqueia em vez de avisar, porque um aviso que não impede é decorativo — e o
+            // texto diz o que fazer, já que o jogador pode ter gasto graus nisso.
+            const _proib = window.hatsuProibidoDanoDireto && window.hatsuProibidoDanoDireto(h);
+            if (_proib) {
+                alert('🚫 Este Hatsu não pode causar dano direto\n\n'
+                    + 'O efeito "' + _proib.nome + '" proíbe: ' + (_proib.nota || '')
+                    + '\n\nPara causar dano com este Hatsu, remova o efeito no criador — ou use o '
+                    + 'dano de um constructo, que não é dano direto pelo usuário.');
+                return;
+            }
+
             const effectiveMode = mode || state.rollMode;
             const mod = getMod((char.attributes[rs.attr] || {}).value || 10);
 
