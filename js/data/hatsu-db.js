@@ -253,7 +253,12 @@
         // ── Nível 6 ──────────────────────────────────────────────
         { id:'rm_e14', nome:"Forma Evoluída",            desc:"10 PV, +2 CA e uma Característica de Invocação adicional.", req:"Nível 6", pn:1 },
         { id:'rm_e15', nome:"Lugar Secreto / Pique Esconde", desc:"A Dimensão pode ser usada como um espaço de 12×12m com a composição (ambiente, aparência, mobília) que o usuário pré-definir.", req:"Nível 6 — Característica Dimensão", pn:1 },
-        { id:'rm_e16', nome:"Invencível",                desc:"Não pode ser destruída ou desfeita a não ser pelo usuário ou pela duração. Adiciona temporariamente o valor máximo natural em 2 atributos. Requer consciência. Req. especial: o Hatsu não pode causar dano direto pelo usuário. Requer 2 Restrições Pesadas OU 1 Restrição Extrema.", req:"Nível 6 + Restrições Específicas", pn:1 },
+        { id:'rm_e16', nome:"Invencível",                desc:"Não pode ser destruída ou desfeita a não ser pelo usuário ou pela duração. Adiciona temporariamente o valor máximo natural em 2 atributos. Requer consciência.", req:"Nível 6 + Restrições Específicas", pn:1,
+          // A regra vivia só na prosa da desc, e por isso o app deixava comprar dano e rolar.
+          // Agora ela é um CAMPO que o código lê (semDanoDireto) e um texto que o jogador
+          // vê no (i), em vez de uma frase perdida no meio da descrição.
+          nota:"Req. especial: o Hatsu não pode causar dano direto pelo usuário. Requer 2 Restrições Pesadas OU 1 Restrição Extrema.",
+          semDanoDireto:true },
         // ── Nível 7 ──────────────────────────────────────────────
         { id:'rm_e17', nome:"Proativo",                  desc:"A Materialização pode realizar um ataque a mais no turno, consumindo reações do usuário.", req:"Nível 7", pn:1 },
         // ── Nível 8 ──────────────────────────────────────────────
@@ -710,6 +715,82 @@ window.excecoesCopiaPerfeita = function (h, char, danoDoHatsu, opcoes) {
 //
 // A PRIMEIRA compra é a base; a escolha existe a partir da SEGUNDA, e é por cópia —
 // mesmo padrão de chave do resto do app ('em_e1', 'em_e1#1', 'em_e1#2'…).
+// ── Notas de regra nos efeitos e restrições ─────────────────────────────────
+// Campo `nota`: a ressalva que no livro aparece ao lado ou abaixo do efeito. Aqui ela
+// ganha um (i) próprio, em vez de ficar diluída na descrição — onde o jogador não lê e
+// o código não consegue ler. O nome do campo segue o que já se usa em config.js
+// (tabelas de crítico) e nas entradas de RYU/SHU deste arquivo.
+window.itemHatsuPorId = function (id) {
+    if (!id) return null;
+    const DB = window.HATSU_DB || {};
+    // Os contêineres não têm todos a mesma forma: efeitos_gerais e os das categorias são
+    // arrays, mas restricoes_gerais é um objeto por peso ({leves, moderadas, pesadas,
+    // variaveis, extremas}). Então achata em vez de supor array.
+    const listas = [];
+    const junta = function (v) {
+        if (Array.isArray(v)) listas.push(v);
+        else if (v && typeof v === 'object') Object.values(v).forEach(junta);
+    };
+    junta(DB.efeitos_gerais);
+    junta(DB.restricoes_gerais);
+    Object.values(DB.categorias || {}).forEach(function (c) {
+        junta(c.efeitos); junta(c.restricoes);
+    });
+    for (let i = 0; i < listas.length; i++) {
+        const achado = listas[i].find(function (x) { return x && x.id === id; });
+        // Ids repetem entre categorias que compartilham efeito (rm_e16 em Materialização e
+        // Conjuração), mas é o MESMO objeto por alias, então o primeiro serve.
+        if (achado) return achado;
+    }
+    return null;
+};
+
+// O (i) ao lado do nome. Sai vazio para quem não tem nota, então pôr a chamada em todas
+// as listas é inofensivo e o campo pode ser preenchido aos poucos.
+window.notaIcone = function (item) {
+    if (!item || !item.nota || !item.id) return '';
+    return '<button onclick="event.stopPropagation();window._verNotaRegra(\'' + item.id + '\')"'
+        + ' title="Nota da regra"'
+        + ' style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;'
+        + 'border-radius:50%;background:#1e293b;border:1px solid #60a5fa66;color:#60a5fa;font-size:8px;'
+        + 'font-weight:900;font-family:Georgia,serif;cursor:pointer;vertical-align:middle;margin-left:4px;'
+        + 'flex-shrink:0;line-height:1">i</button>';
+};
+
+window._verNotaRegra = function (id) {
+    const item = window.itemHatsuPorId(id);
+    if (!item || !item.nota) return;
+    const anterior = document.getElementById('nota-regra-overlay');
+    if (anterior) anterior.remove();
+    const esc = window.escItem || function (v) { return String(v == null ? '' : v); };
+    const o = document.createElement('div');
+    o.id = 'nota-regra-overlay';
+    o.style.cssText = 'position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;'
+        + 'justify-content:center;z-index:10000;padding:18px;font-family:Rajdhani,sans-serif';
+    o.innerHTML = '<div style="background:#0d1117;border:2px solid #60a5fa88;border-radius:16px;padding:18px;'
+        + 'width:100%;max-width:400px;max-height:80vh;overflow-y:auto">'
+        + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">'
+        +   '<div><div style="font-size:7px;font-weight:900;color:#60a5fa;text-transform:uppercase;letter-spacing:2px">Nota da regra</div>'
+        +   '<div style="font-family:Orbitron,sans-serif;font-weight:900;font-size:12px;color:#e5e7eb;margin-top:3px">' + esc(item.nome || '') + '</div></div>'
+        +   '<button onclick="document.getElementById(\'nota-regra-overlay\').remove()" style="color:#6b7280;font-size:16px;line-height:1;cursor:pointer;flex-shrink:0">✕</button>'
+        + '</div>'
+        + '<div style="font-size:10px;color:#9ca3af;line-height:1.7;white-space:pre-wrap">' + esc(item.nota) + '</div>'
+        + '</div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
+};
+
+// Efeitos que PROIBEM o Hatsu de causar dano direto. Guiado por campo, não por lista de
+// ids no código: marcar `semDanoDireto:true` num efeito novo já basta.
+window.hatsuProibidoDanoDireto = function (h) {
+    const ids = (h && h.efeitos) || [];
+    for (let i = 0; i < ids.length; i++) {
+        const it = window.itemHatsuPorId(ids[i]);
+        if (it && it.semDanoDireto) return it;
+    }
+    return null;
+};
+
 window.AURA_VIVA_BASE = { massas: 2, dado: '1d6', ca: 10 };
 window.AURA_VIVA_OPCOES = [
     { id: 'massa', rotulo: '+1 massa de aura' },

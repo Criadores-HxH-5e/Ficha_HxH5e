@@ -646,7 +646,8 @@ function renderHatsuCreator(container) {
                 + '<div style="flex:1;min-width:0">'
                 + '<div style="font-size:9px;font-weight:900;text-transform:uppercase;color:' + (isPure ? '#fbbf24' : sel ? p.bs : '#d1d5db') + ';line-height:1.2">'
                 + item.nome + (sel ? ' <span style="color:' + (isPure ? '#fbbf24' : p.bt) + '">✓</span>' : '') + '</div>'
-                + '<div style="font-size:8px;color:#6b7280;font-style:italic;margin-top:3px;line-height:1.4">' + item.desc + '</div>'
+                + '<div style="font-size:8px;color:#6b7280;font-style:italic;margin-top:3px;line-height:1.4">' + item.desc
+                +   (window.notaIcone ? window.notaIcone(item) : '') + '</div>'
                 + (isPure
                     ? '<div style="font-size:8px;font-weight:700;color:#fbbf24;margin-top:4px">⚡ Pura: +' + purePn + ' P.N</div>'
                     : '<div style="font-size:8px;font-weight:700;color:' + p.bt + ';margin-top:4px">⚡ ' + item.bnf + '</div>')
@@ -2454,7 +2455,7 @@ function renderHatsuCreator(container) {
                     ${sel ? `<span style="font-size:7px;font-weight:900;padding:1px 5px;border-radius:4px;background:${color}33;color:${color}">✓</span>` : ''}
                     ${lockBadge}
                 </div>
-                <div style="font-size:8px;color:#6b7280;line-height:1.4">${item.desc}</div>
+                <div style="font-size:8px;color:#6b7280;line-height:1.4">${item.desc}${window.notaIcone ? window.notaIcone(item) : ''}</div>
                 <div style="font-size:7px;color:${blocked ? (levelCapBlocked ? '#60a5fa77' : '#ef444499') : '#374151'};font-style:italic;margin-top:3px">Req: ${item.req}${blocked && !levelCapBlocked ? ` — <span style="color:#f87171;font-weight:700">${blockReason}</span>` : ''}</div>
                 ${dupControlsHtml}
                 ${repetivelControlsHtml}
@@ -3254,7 +3255,7 @@ function renderHatsuCreator(container) {
                 <span style="color:#ef4444;font-size:11px;flex-shrink:0;margin-top:1px">⛓</span>
                 <div>
                     <div style="font-size:9px;font-weight:700;color:#d1d5db">${r.nome} <span style="font-size:7px;color:#4b5563">(${r.peso||'geral'})</span></div>
-                    <div style="font-size:8px;color:#6b7280;font-style:italic;margin-top:2px">${r.bnf||r.desc}</div>
+                    <div style="font-size:8px;color:#6b7280;font-style:italic;margin-top:2px">${r.bnf||r.desc}${window.notaIcone ? window.notaIcone(r) : ''}</div>
                 </div>
             </div>`).join('')}
         </div>` : ''}
@@ -3265,7 +3266,7 @@ function renderHatsuCreator(container) {
                 <span style="color:${tc};font-size:11px;flex-shrink:0;margin-top:1px">⚡</span>
                 <div>
                     <div style="font-size:9px;font-weight:700;color:${tc}">${e.nome} <span style="font-size:8px;color:#4b5563;font-weight:400">(${e.pn} P.N)</span></div>
-                    <div style="font-size:8px;color:#6b7280;margin-top:2px;line-height:1.4">${e.desc}</div>
+                    <div style="font-size:8px;color:#6b7280;margin-top:2px;line-height:1.4">${e.desc}${window.notaIcone ? window.notaIcone(e) : ''}</div>
                 </div>
             </div>`).join('')}
         </div>` : ''}`;

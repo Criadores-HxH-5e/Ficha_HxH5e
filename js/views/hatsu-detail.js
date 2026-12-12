@@ -3655,7 +3655,7 @@ function renderHatsuDetail(container) {
                 <span style="font-size:7px;font-weight:900;padding:3px 6px;border-radius:4px;background:${p.bg};color:${p.tc};text-transform:uppercase;flex-shrink:0;margin-top:2px;letter-spacing:1px">${p.label}</span>
                 <div style="flex:1">
                     <div style="font-size:11px;font-weight:700;color:#e5e7eb;margin-bottom:3px">${r.nome}</div>
-                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${r.desc}</div>
+                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${r.desc}${window.notaIcone ? window.notaIcone(r) : ''}</div>
                     ${isPure
                         ? `<div style="font-size:9px;font-weight:700;color:#fbbf24">⚡ Pura — +${purePn} P.N</div>`
                         : `<div style="font-size:9px;font-weight:700;color:${p.tc}">⚡ ${r.bnf}</div>`}
@@ -3840,7 +3840,7 @@ function renderHatsuDetail(container) {
                 <div style="flex:1;${cardBorder}">
                     ${wrapBadge}
                     <div style="font-size:11px;font-weight:700;color:${ec};margin-bottom:3px">${e.nome}</div>
-                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${e.desc}</div>
+                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${e.desc}${window.notaIcone ? window.notaIcone(e) : ''}</div>
                     <div style="font-size:8px;color:#374151;font-style:italic">Req: ${e.req||'—'}</div>
                     ${specialDetail}
                 </div>
@@ -3907,6 +3907,26 @@ function renderHatsuDetail(container) {
                 ${_phgBtnHtml}
             </div>
             ${_phgRows}
+        </div>`;
+    }
+
+    // ── Aviso de dano proibido ──────────────────────────────────────────────
+    // Só aparece quando há conflito REAL: o Hatsu tem um efeito que proíbe dano direto E
+    // tem dano calculado. Um aviso que aparece sempre vira paisagem; este aparece quando o
+    // jogador gastou graus em algo que a regra não deixa usar, e diz o que fazer.
+    let proibidoSection = '';
+    const _pdd = window.hatsuProibidoDanoDireto ? window.hatsuProibidoDanoDireto(h) : null;
+    if (_pdd) {
+        const _temDano = !!(window._hatsuRollState && window._hatsuRollState.hasBaseDmg);
+        proibidoSection = `
+        <div style="background:#1a0d0d;border:2px solid ${_temDano ? '#ef4444' : '#ef444455'};border-radius:12px;padding:12px;margin-bottom:20px">
+            <div style="font-size:8px;font-weight:900;color:#f87171;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px">🚫 Sem dano direto</div>
+            <div style="font-size:9px;color:#9ca3af;line-height:1.6">
+                O efeito <b style="color:#f87171">${_pdd.nome}</b> proíbe este Hatsu de causar dano direto pelo usuário.
+                ${_temDano
+                  ? ' Este Hatsu <b style="color:#f87171">tem dano comprado</b>, e a rolagem está bloqueada. Remova o dano no criador, ou troque o efeito — o dano de um constructo não é dano direto pelo usuário.'
+                  : ' A rolagem de dano fica bloqueada enquanto este efeito estiver no Hatsu.'}
+            </div>
         </div>`;
     }
 
@@ -4114,6 +4134,7 @@ function renderHatsuDetail(container) {
             ${transmutacaoHtml}${manipulacaoHtml}${constructoCardHtml}
             ${copiaPerfeitaHtml}
 
+            ${proibidoSection}
             ${primeiroHatsuSection}
             ${talentoSection}
             ${grauVariavelSection}
