@@ -2764,6 +2764,27 @@
             render(true);
         };
 
+        // ── Perda de Membros: devolve aura por acerto ──────────────────────────
+        // Mesmo problema do rt_p3: o app não sabe a CA nem o TR do alvo, então quem
+        // diz que acertou é o jogador. O que o app faz é a conta — 10% (temporária)
+        // ou metade (permanente) do que foi pago nesta ativação — e credita sem
+        // passar do máximo, como as marcas de Emissão já fazem.
+        window._recuperarAuraPerdaMembros = function (idx) {
+            const char = state.currentChar;
+            const h = (char.hatsus || [])[idx]; if (!h) return;
+            const pago = ((char.hatsusAtivos || {})[idx] || {}).auraPaga || 0;
+            const r = window.auraRecuperadaPerdaMembros && window.auraRecuperadaPerdaMembros(h, pago);
+            if (!r) return;
+            if (!pago) { alert('O Hatsu precisa estar ativo\n\nA devolução é uma fração do que você pagou na ativação.'); return; }
+            const max = char.vitals.auraMax || 100;
+            const antes = char.vitals.aura || 0;
+            char.vitals.aura = Math.min(max, antes + r.ganho);
+            const ganhoReal = char.vitals.aura - antes;
+            saveCharacter(char);
+            if (window._showXpToast) window._showXpToast('🩸 Perda de Membros: +' + ganhoReal + '% de aura.');
+            render(true);
+        };
+
         window._aplicarMarcaEmissao = function (idx, id) {
             const char = state.currentChar;
             const custo = window.MARCA_EMISSAO_CUSTO || 5;
