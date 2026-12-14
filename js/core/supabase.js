@@ -136,6 +136,20 @@ function loadCharacters() {
         if (chars.some(function (c) { return c.id === rc.id; })) return;
         chars.push(rc);
     });
+    // Migração dos nomes de sub-efeitos elementais, gravados na ficha como texto.
+    // Ao alinhar os nomes ao livro, uma escolha salva como "Diabo Verde" deixaria de
+    // casar com "Diabo verde" e sumiria da ficha em silêncio. Isto roda uma vez no
+    // carregamento, é idempotente, e só grava de volta o que realmente mudou — para
+    // não disparar escrita no Supabase para quem não tinha nada a migrar.
+    if (window.migrarEscolhasElementais) {
+        chars.forEach(function (c) {
+            let mudou = false;
+            (c.hatsus || []).forEach(function (h) {
+                if (window.migrarEscolhasElementais(h)) mudou = true;
+            });
+            if (mudou) saveCharacter(c);
+        });
+    }
     state.characters = chars.sort((a,b) => new Date(b.lastMod) - new Date(a.lastMod));
 }
 
