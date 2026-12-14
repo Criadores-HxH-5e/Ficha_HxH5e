@@ -7,7 +7,7 @@
             { nivel:3, nome:'Corrosão de Proteção', desc:'Cada acerto reduz a CA do alvo em −1 (máx. −5).' },
             { nivel:5, nome:'Queimadura Química', desc:'Aura ácida queima o alvo com dano ácido. Condição: Queimado.' },
             { nivel:6, nome:'Dissolução Proximal', desc:'Derrete o solo ao redor. Inimigos que terminam o turno no espaço (agarrados ou não) recebem +1 grau/passo de dano ao serem atingidos.' },
-            { nivel:8, nome:'Diabo Verde', desc:'Ao atingir arma/item, reduz 1 grau/passo do dado de dano até ser reparado.' },
+            { nivel:8, nome:'Diabo verde', desc:'Ao atingir arma/item, reduz 1 grau/passo do dado de dano até ser reparado.' },
             { nivel:10, nome:'Deterioração Corrosiva', desc:'Dano \"necrótico\" — reduz do total máximo de vida, não da vida atual.' },
           ]},
         { id:'agua', nome:'Água/Líquido', icon:'💧', cor:'#38bdf8',
@@ -50,13 +50,13 @@
             { nivel:3, nome:'Cauterização de Tecido', desc:'Aura sela ferimentos — estanca Sangramento (causa 1d4 dano de fogo no processo).' },
             { nivel:3, nome:'Piromaníaco', desc:'Inimigos que terminam o turno no espaço do usuário (agarrados ou não) recebem +1 grau/passo de dano ao serem atingidos.' },
             { nivel:5, nome:'Incendiário', desc:'Equipamentos atingidos com golpes mirados pegam fogo — 1d10 por turno (tecidos/materiais não-aura).' },
-            { nivel:8, nome:'Chamas Azuis', desc:'Queima sem dor física — causa dano psíquico ao ver o corpo pegar fogo.' },
+            { nivel:8, nome:'Chamas azuis', desc:'Queima sem dor física — causa dano psíquico ao ver o corpo pegar fogo.' },
             { nivel:10, nome:'Onda de Insolação', desc:'TR de CON ou alvo recebe Exaustão 2.' },
           ]},
-        { id:'gelo', nome:'Frio/Gelo', icon:'❄️', cor:'#7dd3fc',
+        { id:'gelo', nome:'Frio / Gelo', icon:'❄️', cor:'#7dd3fc',
           efeito:'Aura gélida causa dano de frio. Condição: Lento.',
           progressao:[
-            { nivel:1, nome:'Frio/Gelo', desc:'Aura gélida — dano de frio nos alvos. Condição: Lento.' },
+            { nivel:1, nome:'Frio / Gelo', desc:'Aura gélida — dano de frio nos alvos. Condição: Lento.' },
             { nivel:3, nome:'Rigidez Articular', desc:'Frio extremo — alvo −1 em DES e Reações.' },
             { nivel:3, nome:'Jogos de Inverno', desc:'Camada de gelo no chão — terreno difícil, provoca queda ao se mover.' },
             { nivel:6, nome:'Manto de Cisne', desc:'a) +2 CA, −2 DES (armadura de gelo) OU b) +5 RD contra qualquer propriedade (placas leves).' },
@@ -65,10 +65,10 @@
         { id:'terra', nome:'Terra/Areia', icon:'🪨', cor:'#a78bfa',
           efeito:'+1 grau/passo de dano e RD contra golpes físicos.',
           progressao:[
-            { nivel:1, nome:'Densidade Granular', desc:'Peso e maleabilidade da terra/areia. +1 grau/passo de dano e RD contra golpes físicos.' },
+            { nivel:1, nome:'Densidade granular', desc:'Peso e maleabilidade da terra/areia. +1 grau/passo de dano e RD contra golpes físicos.' },
             { nivel:3, nome:'Abrasão de Areia', desc:'Granulada e áspera — micro-cortes causam Sangramento.' },
-            { nivel:3, nome:'Areia Movediça', desc:'Prende um alvo em densa camada de terra/areia ou soterra-o em níveis mais altos. Progressão: Agarrado → Imóvel (+ dano de Esmagamento, +5) → Paralisado.' },
-            { nivel:6, nome:'Jogo Sujo', desc:'Poeirenta e sufocante — golpes podem deixar alvos Cegos se olhos desprotegidos.' },
+            { nivel:3, nome:'Areia movediça', desc:'Prende um alvo em densa camada de terra/areia ou soterra-o em níveis mais altos. Progressão: Agarrado → Imóvel (+ dano de Esmagamento, +5) → Paralisado.' },
+            { nivel:6, nome:'Jogo sujo', desc:'Poeirenta e sufocante — golpes podem deixar alvos Cegos se olhos desprotegidos.' },
             { nivel:10, nome:'Centro de Gravidade', desc:'Usuário imune a empurrões, Caído e penalidades de terreno difícil.' },
           ]},
         { id:'veneno', nome:'Veneno', icon:'☠️', cor:'#86efac',
@@ -221,3 +221,29 @@ window.calcularPHBase = function(level) {
 // ==========================================
 //  HATSU_DB — todos os dados direto do manual
 // ==========================================
+// ── Migração: nomes de sub-efeitos elementais gravados na ficha ─────────
+// As escolhas de Transmutação Elemental são salvas como {elemento, nome} em
+// specialChoices. Ao alinhar os nomes ao livro, toda escolha já feita apontaria
+// para um nome que não existe mais e sumiria da ficha em silêncio. Esta migração
+// reescreve o nome antigo no carregamento — é o que impede a perda.
+// Roda uma vez por Hatsu e é idempotente: nome já novo não é tocado.
+window.MIGRACAO_NOMES_ELEMENTAIS = {
+    "Diabo Verde": "Diabo verde",
+    "Chamas Azuis": "Chamas azuis",
+    "Areia Movediça": "Areia movediça",
+    "Densidade Granular": "Densidade granular",
+    "Jogo Sujo": "Jogo sujo",
+};
+window.migrarEscolhasElementais = function (h) {
+    if (!h || !h.specialChoices) return false;
+    const M = window.MIGRACAO_NOMES_ELEMENTAIS;
+    let mudou = false;
+    Object.keys(h.specialChoices).forEach(function (k) {
+        const v = h.specialChoices[k];
+        if (!Array.isArray(v)) return;
+        v.forEach(function (esc) {
+            if (esc && esc.nome && M[esc.nome]) { esc.nome = M[esc.nome]; mudou = true; }
+        });
+    });
+    return mudou;
+};
