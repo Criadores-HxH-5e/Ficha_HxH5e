@@ -6,7 +6,7 @@
 // código calcule mora aqui: id, pn, peso e req continuam no hatsu-db.js.
 // Por isso este arquivo pode ser substituído inteiro sem perder nada do app.
 //
-// 265 verbetes, 56470 caracteres.
+// 267 verbetes, 56815 caracteres.
 
 window.DICIONARIO_DB = {
   "acido": "Um Hatsu que funcione com um golpe, disparo ou dispersão com esse efeito irá aplicar a propriedade corrosiva sobre as matérias citadas assim como a condição Exposto ao falharem em um TR de CON. Mas a condição é aplicada automaticamente caso a matéria não seja de um ser vivo.",
@@ -120,6 +120,7 @@ window.DICIONARIO_DB = {
   "re_e8": "A vinculação é abstrata. Não há necessidade de qualquer condição ou restrição para além de: a) ter um alvo sob efeito de seu Hatsu e b) sofrer um efeito externo de outro Hatsu (dano incluso). Peculiaridade: Um usuário de manipulação sob esse efeito também estará \"se manipulando\" com os seguintes impactos: a) Estará imune a outras manipulações. b) Deverá obedecer os próprios comandos impostos sobre seus alvos.",
   "re_e9": "Contato direto considera-se um contato físico como toque. O corpo deve tocar no alvo.",
   "rg_e1": "A restrição impõe a necessidade de outros aliados para ativar, desativar ou manter um Hatsu. Isso implica na necessidade de todos os envolvidos estarem vivos e em condições de compartilharem suas auras, caso contrario o Hatsu é impedido. Não há obrigatoriedade do aliado ser uma pessoa fixa e específica. É possível utilizar a restrição \"Contrato Simples\" para talvez combinar uma cláusula de inclusão ou liberação de pessoas da restrição Condição Alheia ou Simbiótica.",
+  "rg_e10": "A restrição limita o usuário a não possuir um membro (ou narrativamente se desfazer dele) para utilizar o Hatsu (Franklin [dedos] e Shoot [braço])",
   "rg_e2": "Restrição detalhada em sua descrição inicial",
   "rg_e3": "Restrição detalhada em sua descrição inicial",
   "rg_e4": "A restrição obriga o usuário a reduzir permanentemente seus recursos de PV ou Sanidade. A perda pode ser escolhida entre PV ou Sanidade.",
@@ -173,6 +174,7 @@ window.DICIONARIO_DB = {
   "rg_p6": "A restrição limita o usuário a perder o grande benefício de Eficiência de Aura em qualquer circunstância.",
   "rg_p7": "A restrição impossibilita o usuário de fazer uso dos princípios e técnicas de nen na maestria. Isso limita o usuário a utilizar princípios e técnicas de nen apenas ao gastar 2 P.N com seus respectivos benefícios e, por consequência, ter técnicas bloqueadas.",
   "rg_p8": "\"Se trata de uma restrição mais abstrata e aberta que busca englobar e permitir a criatividade do usuário para circunstâncias mais específicas que não se retratam nas demais restrições. EXEMPLOS Ex1.: Franky estabeleceu a restrição de que, se matar um alvo, deve comê-lo. Ex2.: Yokotani apenas pode utilizar seu Hatsu dentro do esconderijo dos Heil Li onde Morena está presente Ex3.: A duração máxima da mudança corporal de Bonolenov se limita pelo tempo que passou com o alvo.\"",
+  "rg_p9": "A restrição limita o usuário a inutilizar momentaneamente determinado membro assim que utiliza o Hatsu, representando uma determinação extrema (Shoot [olho]) ou a simples perda por esforço excessivo.",
   "rg_v1": "A restrição obriga o usuário a se expor ao risco em combate com Zetsu para gerar graus de potência quando conseguir ativar seu Hatsu. Se o usuário estiver furtivo, as rodadas apenas são contadas/consideradas se antes ele já tiver sido exposto ou a partir de uma ação em que ele poderia ser descoberto e os alvos falharam.",
   "rg_v10": "A restrição impõe Zetsu sobre o próprio usuário caso o objetivo do Hatsu falhe. O objetivo depende diretamente da construção do Hatsu e deve ser declarado. Seja causar dano, manipular, destruir, convencer, aplicar uma condição etc.",
   "rg_v11": "A restrição provoca um gasto de aura maior do que o padrão em cada ativação.",

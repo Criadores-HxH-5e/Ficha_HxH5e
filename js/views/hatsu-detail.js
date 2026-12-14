@@ -31,11 +31,13 @@ window.DANO_GRAU_MAP = {
     'rt_m3':  1,  // Condição no Usuário (Transmutação) → +1 Grau/Passo (rev. 29/10: era +1 dado)
     'rg_m1':  2,  // Alvo Único em Combate → +2 Grau/Passo Dano
     'rg_m13': 2,  // Zetsu Protetivo → +2 Grau/Passo (inclui dano)
-    'rg_p9':  3,  // Perda de Membros → +3 grau de potência
+    // 'rg_p9' saiu daqui: no livro 3.0 a restrição não concede mais grau nenhum.
+    // O benefício das duas versões virou devolução de aura por acerto (10% na
+    // Moderada, metade na Extrema) — ver auraRecuperadaPerdaMembros no banco.
     'rg_v2':  1,  // Canalizar com Concentração → +X (mín 1) — só se a escolha for Dano/Cura (ver DURACAO_GRAU_MAP p/ a outra opção)
     // "Adicione N Graus de Potência em qualquer característica" — RAW é livre-escolha; o sistema
     // simplifica atribuindo a Dano/Cura para não deixar a restrição de fora do limite por nível
-    // (mesma simplificação já usada para eg7/rg_p9, que também são "qualquer característica").
+    // (mesma simplificação já usada para eg7, que também é "qualquer característica").
     'rg_p1':  3,  // Alto Risco...
     'rg_p3':  3,  // Dano Permanente
     'rg_p5':  3,  // Efeitos Aleatórios (só se a escolha NÃO for "Margem de Crítico")
@@ -591,7 +593,6 @@ window.GRAU_GENERICO_IDS = {
     'rg_p1': 3,   // Alto Risco
     'rg_p3': 3,   // Dano Permanente
     'rg_p5': 3,   // Efeitos Aleatórios (só quando escolhe Graus, não Margem de Crítico)
-    'rg_p9': 3,   // Perda de Membros
     're_l2': 2,   // Nome Verdadeiro do Alvo
     're_p2': 2,   // Uso Único por Sessão
     're_l3': 1,   // Terreno Específico
@@ -2503,6 +2504,7 @@ function renderHatsuDetail(container) {
         const _apm = window.auraPorMetroDoHatsu ? window.auraPorMetroDoHatsu(h) : [];
         const _ef = h.efeitos || [];
         const _temP3 = (h.restricoes || []).indexOf('rt_p3') >= 0;
+        const _pm = window.auraRecuperadaPerdaMembros && window.auraRecuperadaPerdaMembros(h, 0);
         // Efeitos cujo número cai no ALVO. O app não tem lado-do-atacante, então
         // eles são declarados, não somados — a mesma regra das condicionais.
         const _noAlvo = [
@@ -2512,7 +2514,7 @@ function renderHatsuDetail(container) {
         ].filter(Boolean);
         const _rigidez = _ef.indexOf('rt_e14') >= 0 ? ((h.specialChoices || {})['rt_e14'] || '') : '';
         const _poligrafo = _ef.indexOf('rt_e3') >= 0;
-        if (!_apm.length && !_temP3 && !_noAlvo.length && !_rigidez && !_poligrafo) return;
+        if (!_apm.length && !_temP3 && !_pm && !_noAlvo.length && !_rigidez && !_poligrafo) return;
         const _ativo = !!((char.hatsusAtivos || {})[idx]);
         let _corpo = '';
         _apm.forEach(function (a) {
@@ -2535,6 +2537,17 @@ function renderHatsuDetail(container) {
                 <div style="font-size:9px;font-weight:700;color:#d1d5db">💸 Custo Duplo se Resistido</div>
                 <div style="font-size:8px;color:#6b7280;margin:1px 0 5px">Errou ou foi resistido? Paga de novo o que gastou na ativação e pode repetir a rolagem.</div>
                 <button onclick="event.stopPropagation();window._custoDuploResistido(${idx})" ${_pago ? '' : 'disabled'} style="width:100%;padding:7px;border-radius:7px;border:1px solid ${_pago ? '#fbbf2466' : '#1f2937'};background:${_pago ? '#fbbf2422' : 'transparent'};color:${_pago ? '#fbbf24' : '#374151'};font-size:9px;font-weight:900;cursor:${_pago ? 'pointer' : 'not-allowed'}">Errei — pagar −${_pago || '?'}% e repetir</button></div>`;
+        }
+        if (_pm) {
+            const _pagoPM = ((char.hatsusAtivos || {})[idx] || {}).auraPaga || 0;
+            const _ganhoPM = window.auraRecuperadaPerdaMembros(h, _pagoPM);
+            const _gan = _ganhoPM ? _ganhoPM.ganho : 0;
+            const _rotPM = _pm.id === 'rg_e10' ? 'metade' : '10%';
+            _corpo += `<div style="background:#0a0f1a;border:1px solid #1f2937;border-radius:9px;padding:8px;margin-bottom:6px">
+                <div style="font-size:9px;font-weight:700;color:#d1d5db">\u{1FA78} Perda de Membros</div>
+                <div style="font-size:8px;color:#6b7280;margin:1px 0 5px">A cada Acerto ou TR imposto com sucesso, volta ${_rotPM} da aura gasta na ativação${_pagoPM ? ' (pagou ' + _pagoPM + '% \u2192 +' + _gan + '%)' : ''}.</div>
+                <button onclick="event.stopPropagation();window._recuperarAuraPerdaMembros(${idx})" ${_pagoPM ? '' : 'disabled'} style="width:100%;padding:7px;border-radius:7px;border:1px solid ${_pagoPM ? '#4ade8066' : '#1f2937'};background:${_pagoPM ? '#22c55e1a' : '#0f172a'};color:${_pagoPM ? '#4ade80' : '#4b5563'};font-size:9px;font-weight:700;cursor:${_pagoPM ? 'pointer' : 'default'}">Acertei \u2014 devolver +${_gan}% de aura</button>
+                ${_pagoPM ? '' : '<div style="font-size:8px;color:#4b5563;text-align:center;margin-top:3px">Ative o Hatsu para a devolução ter base.</div>'}</div>`;
         }
         if (_rigidez) {
             const _rot = { rigidez: ['Rigidez', '+1 nos Bloqueios — já entra no cálculo das Reações', '#4ade80'],
