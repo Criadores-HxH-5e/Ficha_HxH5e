@@ -1804,7 +1804,7 @@
   function avisarEnquadrar(id) {
     const f = folgaDaFoto(id); if (!f) return;
     const semX = f.x <= .5, semY = f.y <= .5;
-    if (semX && semY) toast('Esta foto preenche o token exatamente — não há folga para reenquadrar. Use uma imagem mais alta ou mais larga.', 'warning');
+    if (semX && semY) toast('Esta foto tem a mesma proporção do token: preenche ele exatamente e não há o que reenquadrar. Envie de novo uma foto mais alta ou mais larga.', 'warning');
     else toast('Arraste a foto para enquadrar' + (semX ? ' (só na vertical)' : semY ? ' (só na horizontal)' : ''), 'crop');
   }
   /* O painel do token e filho de #stage, nao de #vp: um pointerdown sobre ele nunca
@@ -3402,7 +3402,7 @@
         <div style="flex:1;min-width:0"><b>${esc(t.nome)}</b><div class="tiny">${t.tipo === 'npc' ? 'NPC' : 'Jogador'}${barrasVisiveis(t) ? ` · ${t.hp}/${t.hp_max} PV${t.aura_max > 0 ? ` · ${t.aura}/${t.aura_max} Aura` : ''}` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhum token ainda.</p>'}</div>`;
     let img = null;
     const up = $('#npUp');
-    if (up) up.onclick = async e => { e.preventDefault(); const f = await pickFile(); if (!f) return; $('#npLbl').textContent = 'Enviando…'; try { img = await NV.enviarToken(f); $('#npPrev').innerHTML = `<img src="${esc(img)}" alt="" style="width:36px;height:36px;border-radius:50%">`; $('#npLbl').textContent = 'Imagem pronta'; } catch (err) { toast(errMsg(err), 'warning'); } };
+    if (up) up.onclick = async e => { e.preventDefault(); const f = await pickFile(); if (!f) return; $('#npLbl').textContent = 'Enviando…'; try { img = await NV.enviarToken(f); $('#npPrev').innerHTML = `<img src="${esc(img)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`; $('#npLbl').textContent = 'Imagem pronta'; } catch (err) { toast(errMsg(err), 'warning'); } };
     const add = $('#npAdd');
     if (add) add.onclick = async () => {
       // PV do 5e não anda de 5 em 5 como o HP do Shinobi: valor exato.

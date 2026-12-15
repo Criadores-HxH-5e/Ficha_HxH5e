@@ -182,10 +182,18 @@
     if (!user) throw new Error('Entre no HxH5e primeiro.');
     if (!/^image\//.test(file.type)) throw new Error('Escolha uma imagem (PNG, JPG ou WebP).');
   }
+  /* Token guarda a foto INTEIRA, so reduzida — nao mais o quadrado central.
+     `quadrado()` recortava a maior area quadrada do meio e descartava o resto, entao
+     toda foto chegava ao token com proporcao 1:1. Como o disco do token exibe com
+     `object-fit: cover`, uma foto 1:1 encosta nos dois lados dos dois eixos e nao sobra
+     nada para o `object-position` deslocar: era por isso que o reenquadramento nunca
+     funcionava, por mais alta ou larga que fosse a imagem escolhida. Guardando inteira,
+     o recorte passa a ser so de exibicao e o jogador decide qual parte aparece.
+     512 no lado maior (e nao 256) deixa margem para o zoom do enquadramento. */
   async function enviarToken(file) {
     validar(file);
     const url = URL.createObjectURL(file);
-    try { return await subir(await quadrado(url), 'tokens'); } finally { URL.revokeObjectURL(url); }
+    try { return await subir(await reduzido(url, 512), 'tokens'); } finally { URL.revokeObjectURL(url); }
   }
   async function enviarImagem(file, max = 2400) {
     validar(file);
@@ -197,9 +205,12 @@
   async function tokenDaFicha(c) {
     const src = c && c.imageUrl;
     if (!src) return null;
-    const chave = 'hxh-mesa-tok-' + c.id;
+    // A chave mudou de 'tok-' para 'tok2-' de proposito: o cache antigo aponta para o
+    // arquivo ja cortado em quadrado, e sem trocar a chave a foto da ficha continuaria
+    // chegando sem folga para sempre. Trocando, ela e reenviada inteira uma vez.
+    const chave = 'hxh-mesa-tok2-' + c.id;
     try { const k = JSON.parse(localStorage.getItem(chave) || 'null'); if (k && k.n === src.length) return k.url; } catch (e) {}
-    const url = await subir(await quadrado(src), 'tokens');
+    const url = await subir(await reduzido(src, 512), 'tokens');
     try { localStorage.setItem(chave, JSON.stringify({ n: src.length, url })); } catch (e) {}
     return url;
   }
