@@ -146,6 +146,7 @@ function loadCharacters() {
             let mudou = false;
             (c.hatsus || []).forEach(function (h) {
                 if (window.migrarEscolhasElementais(h)) mudou = true;
+                if (window.migrarBeneficioForaDeFaixa && window.migrarBeneficioForaDeFaixa(h)) mudou = true;
             });
             if (mudou) saveCharacter(c);
         });
