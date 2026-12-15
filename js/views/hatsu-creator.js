@@ -4124,7 +4124,7 @@ function _hBuildTransmutacaoProgressaoHtml(itemId, dbList, color, totalCopies, c
         const disponiveis = sel.progressao.filter(p => !escolhas.some(e => e.elemento === elId && e.nome === p.nome));
 
         const escolhidosHtml = escolhidos.map(p => `<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:6px 8px;background:${sel.cor}18;border-radius:7px">
-            <div style="flex:1"><span style="font-size:8px;font-weight:900;color:${sel.cor}">Nv${p.nivel} · ${p.nome}</span>
+            <div style="flex:1"><span style="font-size:8px;font-weight:900;color:${sel.cor}">Nv${p.nivel} · ${p.nome}</span>${window.notaIconeProgressao ? window.notaIconeProgressao(elId, p.nome) : ''}
             <div style="font-size:7px;color:#9ca3af">${p.desc}</div></div>
             <button onclick="event.stopPropagation();window._hRemoveTransmutacaoEscolha('${itemId}','${elId}','${p.nome.replace(/'/g,"\\'")}')"
                 style="width:20px;height:20px;border-radius:5px;background:#1f2937;border:1px solid #374151;color:#f87171;font-size:12px;font-weight:900;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;line-height:1">×</button>
@@ -4137,7 +4137,7 @@ function _hBuildTransmutacaoProgressaoHtml(itemId, dbList, color, totalCopies, c
                 ? `event.stopPropagation();alert('❌ Requisito não atendido\\n\\nNível ${p.nivel} (você está no Nível ${charLevel})')`
                 : (canPick ? `event.stopPropagation();window._hAddTransmutacaoEscolha('${itemId}','${elId}','${p.nome.replace(/'/g,"\\'")}')` : 'event.stopPropagation()');
             return `<div onclick="${onclick}" style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:6px 8px;background:#0f1117;border:1px solid ${bloqueado?'#ef444433':'#1f2937'};border-radius:7px;cursor:${bloqueado?'pointer':(canPick?'pointer':'not-allowed')};opacity:${bloqueado?0.5:(canPick?1:0.4)}">
-                <div style="flex:1"><span style="font-size:8px;font-weight:900;color:${bloqueado?'#f87171':'#d1d5db'}">Nv${p.nivel} · ${p.nome}</span>
+                <div style="flex:1"><span style="font-size:8px;font-weight:900;color:${bloqueado?'#f87171':'#d1d5db'}">Nv${p.nivel} · ${p.nome}</span>${window.notaIconeProgressao ? window.notaIconeProgressao(elId, p.nome) : ''}
                 <div style="font-size:7px;color:#6b7280">${p.desc}</div></div>
                 ${bloqueado ? `<span style="font-size:7px;font-weight:900;padding:1px 5px;border-radius:4px;background:#ef444422;color:#f87171;flex-shrink:0">❌ REQ</span>` : ''}
             </div>`;

@@ -722,8 +722,41 @@ window.excecoesCopiaPerfeita = function (h, char, danoDoHatsu, opcoes) {
 // ganha um (i) próprio, em vez de ficar diluída na descrição — onde o jogador não lê e
 // o código não consegue ler. O nome do campo segue o que já se usa em config.js
 // (tabelas de crítico) e nas entradas de RYU/SHU deste arquivo.
+/* Endereco de um nivel de progressao elemental no dicionario. A normalizacao precisa
+   ser a MESMA do extrator que gerou o dicionario-db.js (casa.js): tira o que esta entre
+   parenteses, tira acento e deixa so letras e numeros, sem separador. "Corrosão de
+   Proteção" no elemento acido vira "acido/corrosaodeprotecao". */
+window.enderecoProgressao = function (elId, nome) {
+    if (!elId || !nome) return '';
+    const chave = String(nome).replace(/\([^)]*\)/g, '')
+        .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '');
+    return elId + '/' + chave;
+};
+
+/* O (i) de um nivel de progressao. Devolve '' quando nao ha verbete — e o caso dos 7
+   niveis 1, que sao o proprio elemento ("Ácido", "Fogo", "Veneno") e nao um passo. */
+window.notaIconeProgressao = function (elId, nome) {
+    const end = window.enderecoProgressao(elId, nome);
+    if (!end || !window.verbeteDoItem || !window.verbeteDoItem(end)) return '';
+    return window.notaIcone({ id: end, nome: nome });
+};
+
 window.itemHatsuPorId = function (id) {
     if (!id) return null;
+    // Endereco de progressao elemental ("acido/corrosaodeprotecao"): nao mora no
+    // HATSU_DB, mora no TRANSMUTACAO_DB. Resolver aqui faz o notaIcone e o painel do
+    // (i) funcionarem sem mudanca nenhuma neles — eles so precisam do nome.
+    if (String(id).indexOf('/') > 0) {
+        const parte = String(id).split('/');
+        const el = ((window.TRANSMUTACAO_DB || {}).elemental || [])
+            .find(function (e) { return e.id === parte[0]; });
+        if (!el) return null;
+        const p = (el.progressao || []).find(function (x) {
+            return window.enderecoProgressao(el.id, x.nome) === id;
+        });
+        return p ? { id: id, nome: p.nome, desc: p.desc, nivel: p.nivel, elemento: el.nome } : null;
+    }
     const DB = window.HATSU_DB || {};
     // Os contêineres não têm todos a mesma forma: efeitos_gerais e os das categorias são
     // arrays, mas restricoes_gerais é um objeto por peso ({leves, moderadas, pesadas,
