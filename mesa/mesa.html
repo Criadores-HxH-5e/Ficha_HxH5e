@@ -1789,15 +1789,80 @@
      arrastar o token no mapa, como sempre. Os dois gestos não se pisam: o toque
      duplo são dois toques CURTOS (350ms entre eles), o enquadrar é um toque LONGO. */
   let enqT = null;
+  /* Quanta foto sobra para fora do disco, por eixo. Como o disco usa `cover`, a foto
+     sempre encosta nos dois lados de UM dos eixos — entao a folga existe so no eixo
+     mais longo da imagem, e numa foto QUADRADA em token quadrado ela e zero nos dois.
+     Nesse caso nao ha o que arrastar, e o aviso precisa dizer isso em vez de pedir um
+     gesto impossivel. */
+  function folgaDaFoto(id) {
+    const te = $(`.tok[data-id="${id}"]`); if (!te) return null;
+    const img = $('.disc img', te), disc = $('.disc', te);
+    if (!img || !disc || !img.naturalWidth) return null;
+    const s = Math.max(disc.clientWidth / img.naturalWidth, disc.clientHeight / img.naturalHeight);
+    return { x: img.naturalWidth * s - disc.clientWidth, y: img.naturalHeight * s - disc.clientHeight };
+  }
+  function avisarEnquadrar(id) {
+    const f = folgaDaFoto(id); if (!f) return;
+    const semX = f.x <= .5, semY = f.y <= .5;
+    if (semX && semY) toast('Esta foto preenche o token exatamente — não há folga para reenquadrar. Use uma imagem mais alta ou mais larga.', 'warning');
+    else toast('Arraste a foto para enquadrar' + (semX ? ' (só na vertical)' : semY ? ' (só na horizontal)' : ''), 'crop');
+  }
+  /* O painel do token e filho de #stage, nao de #vp: um pointerdown sobre ele nunca
+     chega ao onDown, por mais que o onDown confira a posicao. Entao, enquanto se
+     enquadra, este ouvinte na fase de CAPTURA do document pega o evento antes de todo
+     mundo e, se ele caiu dentro do token enquadrado, entrega ao onDown. Dali em diante
+     o onDown faz setPointerCapture no #vp e move/up seguem o caminho de sempre.
+     A barra "Centralizar/Pronto" fica de fora, senao os dois botoes parariam de clicar. */
+  function enqCaptura(e) {
+    if (!S.enq || !vp || e.button === 2) return;
+    if (vp.contains(e.target)) return;                                  // o mapa ja trata
+    if (e.target.closest && e.target.closest('.tok-enq')) return;       // Centralizar / Pronto
+    const te = $(`.tok[data-id="${S.enq}"]`); if (!te) return;
+    const r = te.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.preventDefault(); e.stopPropagation();
+    onDown(e);
+  }
   function abrirEnquadrar(id) {
     const t = S.tokens[id]; if (!t || !t.img_url || !podeMover(t)) return;
-    S.enq = id; S.sel = id; renderTokens();
-    toast('Arraste a foto para enquadrar', 'crop');
+    S.enq = id; S.sel = id;
+    // O botao que abre isto mora no painel do token, que flutua POR CIMA do mapa: deixar
+    // o painel aberto e pedir para arrastar o token que ele esconde. Diminui enquanto
+    // enquadra e devolve ao estado anterior no fim.
+    if (S.painel === id) { S.tpMinAntesEnq = !!S.tpMin; S.tpMin = true; renderTokPanel(); }
+    renderTokens();
+    // A foto acabou de ser recriada pelo render: so da para medir a folga depois de ela
+    // decodificar, senao naturalWidth ainda e 0 e a medida sairia errada.
+    const im = $(`.tok[data-id="${id}"] .disc img`);
+    if (im && !im.naturalWidth) im.addEventListener('load', () => avisarEnquadrar(id), { once: true });
+    else avisarEnquadrar(id);
+    document.addEventListener('pointerdown', enqCaptura, true);
   }
-  function fecharEnquadrar() { if (!S.enq) return; S.enq = null; renderTokens(); }
+  function fecharEnquadrar() {
+    if (!S.enq) return;
+    const id = S.enq; S.enq = null; renderTokens();
+    document.removeEventListener('pointerdown', enqCaptura, true);
+    if (S.tpMinAntesEnq !== undefined) {
+      if (S.painel === id) { S.tpMin = S.tpMinAntesEnq; renderTokPanel(); }
+      S.tpMinAntesEnq = undefined;
+    }
+  }
   function onDown(e) {
     if (e.button === 2) return;
-    if (e.target.closest('.zoombar, .tools, .rabpal, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
+    /* Com o enquadramento aberto, o ponteiro sobre o token pode acertar o painel do
+       token, que flutua por cima do mapa e pode ser arrastado para qualquer canto pelo
+       jogador. Por isso, enquanto se enquadra, o que decide e a POSICAO: caiu dentro do
+       token enquadrado, o arraste e dele. A barra "Centralizar/Pronto" fica ABAIXO do
+       token, fora desse retangulo, entao os dois botoes continuam clicaveis. */
+    let sobreEnq = null;
+    if (S.enq) {
+      const te = $(`.tok[data-id="${S.enq}"]`);
+      if (te) {
+        const r = te.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) sobreEnq = te;
+      }
+    }
+    if (!sobreEnq && e.target.closest('.zoombar, .tools, .rabpal, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
     // botão do meio ou espaço segurado = pan, em qualquer ferramenta
     if (e.button === 1 || espaco) {
       e.preventDefault(); try { vp.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1815,7 +1880,7 @@
     if (S.tool === 'regua' && e.pointerType !== 'touch' || S.tool === 'regua' && pointers.size === 1 && e.pointerType === 'touch') {
       const c = centro(toWorld(e.clientX, e.clientY)); rul = { pts: [c], cur: c }; desenharOverlay(); return;
     }
-    let tokEl = e.target.closest('.tok');
+    let tokEl = sobreEnq || e.target.closest('.tok');
     // Tocar em qualquer outro lugar fecha o enquadramento; como isso redesenha os
     // tokens, o elemento é buscado de novo para o arraste não ficar com o antigo.
     if (S.enq && (!tokEl || tokEl.dataset.id !== S.enq)) {
