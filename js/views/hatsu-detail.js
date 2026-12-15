@@ -3853,7 +3853,17 @@ function renderHatsuDetail(container) {
                 <div style="flex:1;${cardBorder}">
                     ${wrapBadge}
                     <div style="font-size:11px;font-weight:700;color:${ec};margin-bottom:3px">${e.nome}</div>
-                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${e.desc}${window.notaIcone ? window.notaIcone(e) : ''}</div>
+                    <div style="font-size:9px;color:#6b7280;line-height:1.5;margin-bottom:4px">${e.desc}${window.notaIcone ? window.notaIcone(e) : ''}</div
+                    >${(window.SUBEFEITOS_DB && window.SUBEFEITOS_DB[e.id]) ? (function () {
+                        // O efeito manda escolher um sub-efeito do livro: mostra qual foi,
+                        // com o texto, ou cobra a escolha que ficou em branco.
+                        const s = window.subefeitoEscolhido ? window.subefeitoEscolhido(e.id, h.specialChoices) : null;
+                        if (!s) return '<div style="font-size:8px;color:#f87171;margin-bottom:4px">\u26a0 Falta escolher o efeito de ' + window.SUBEFEITOS_DB[e.id].pai + '.</div>';
+                        return '<div style="background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:6px 8px;margin-bottom:4px">'
+                            + '<div style="font-size:8px;font-weight:900;color:#d1d5db">\u2713 ' + s.nome
+                            + ' <span style="font-weight:400;color:#6b7280">(' + s.grupo + ', Nv' + s.nivel + ')</span></div>'
+                            + '<div style="font-size:8px;color:#6b7280;line-height:1.45;margin-top:2px">' + s.desc + '</div></div>';
+                    })() : ''}<div style="display:none"></div>
                     <div style="font-size:8px;color:#374151;font-style:italic">Req: ${e.req||'—'}</div>
                     ${specialDetail}
                 </div>

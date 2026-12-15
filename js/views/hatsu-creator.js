@@ -223,6 +223,51 @@ function renderHatsuCreator(container) {
             + '</div></div>';
     };
 
+    /* Sub-efeito de Especializacao: "Mente Aberta", "Oraculo" e "Controle do Tempo"
+       mandam escolher um efeito de uma tabela do livro (Memorias, Previsoes e
+       Clarividencia, Fluxo Temporal, Tempo de Vida Longo e Curto). O app so listava
+       esses nomes dentro do texto do efeito: o jogador escolhia e nada era registrado,
+       nem cobrado pelo nivel. Aqui a escolha vira dado, com a mesma trava de nivel que
+       o criador ja usa para os efeitos (nivel do personagem + 2 por Restricao Extrema). */
+    window._hSubefeitoPicker = function (itemId, hb, cor) {
+        const t = (window.SUBEFEITOS_DB || {})[itemId];
+        if (!t) return '';
+        const char = state.currentChar || {};
+        const charLevel = parseInt(char.level) || 0;
+        const extremas = window.contarRestricoesExtremas ? window.contarRestricoesExtremas(hb) : 0;
+        const nivelEfetivo = window.nivelAcessoComExtremas
+            ? window.nivelAcessoComExtremas(charLevel, extremas) : charLevel;
+        const atual = String(((hb && hb.specialChoices) || {})[itemId + '_sub'] || '');
+        let grupo = '';
+        const corpo = t.opcoes.map(function (o) {
+            let cab = '';
+            if (o.grupo !== grupo) {
+                grupo = o.grupo;
+                cab = '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin:6px 0 3px">' + o.grupo + '</div>';
+            }
+            const on = atual === o.nome;
+            const bloq = nivelEfetivo < o.nivel;
+            const nomeJs = o.nome.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const click = bloq
+                ? "event.stopPropagation();alert('\u274c Requisito n\u00e3o atendido\\n\\n" + nomeJs + " pede N\u00edvel " + o.nivel + " (seu acesso \u00e9 " + nivelEfetivo + ")')"
+                : "event.stopPropagation();window._hSetSpecialChoice('" + itemId + "_sub','" + nomeJs + "')";
+            return cab
+                + '<button onclick="' + click + '" style="width:100%;text-align:left;padding:7px 9px;margin-bottom:4px;border-radius:8px;cursor:pointer;'
+                + 'border:1.5px solid ' + (on ? cor : bloq ? '#7f1d1d55' : '#1f2937') + ';background:' + (on ? cor + '22' : 'transparent') + '">'
+                + '<div style="font-size:8px;font-weight:900;color:' + (on ? cor : bloq ? '#f87171' : '#d1d5db') + '">'
+                + (bloq ? '\u{1f512} ' : on ? '\u2713 ' : '') + 'Nv' + o.nivel + ' \u00b7 ' + o.nome + '</div>'
+                + '<div style="font-size:7px;color:#6b7280;line-height:1.45;margin-top:2px">' + o.desc + '</div>'
+                + (o.req && !/^N[\u00ed i]vel\s+\d+$/i.test(o.req)
+                    ? '<div style="font-size:7px;color:#9ca3af;margin-top:2px">Pr\u00e9-requisito: ' + o.req + '</div>' : '')
+                + '</button>';
+        }).join('');
+        return '<div style="margin-top:8px" onclick="event.stopPropagation()">'
+            + '<div style="font-size:8px;font-weight:700;color:' + cor + ';text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">\u{1f52e} Qual efeito de ' + t.pai + '?</div>'
+            + corpo
+            + (atual ? '' : '<div style="font-size:8px;color:#f87171;margin-top:3px">\u26a0 Escolha o efeito.</div>')
+            + '</div>';
+    };
+
     // Por meio de QUEM o Dano/Cura Focal acontece. Alocar o Focal num constructo, arma ou
     // criatura não muda o número: muda quem bate. Com uma origem escolhida, é ELA que causa
     // os 2d6 e o Hatsu não causa dano por si.
@@ -435,6 +480,7 @@ function renderHatsuCreator(container) {
             // então o jogador escolhe onde eles entram (ver _hGrauGenericoPicker).
             if (sel && !isPure) specialInputHtml += window._hGrauGenericoPicker(item.id, hb, p.bs);
             if (sel && !isPure) specialInputHtml += window._hGrauDirigidoPicker(item.id, hb, p.bs);
+            if (sel) specialInputHtml += window._hSubefeitoPicker(item.id, hb, p.bs);
             if (sel && item.id === 'rg_p8') {
                 /* A ÚNICA restrição repetível: uma compra por condição. As cópias são
                    entradas duplicadas em hb.rg (ver o comentário em nen-affinity.js), e o
