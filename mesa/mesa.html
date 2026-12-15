@@ -313,6 +313,19 @@
   .tools button:hover { background: rgba(255,255,255,.1); }
   .tools button.on { background: #00ff9d; color: #04120b; }
   .vp.ruler, .vp.ruler .tok { cursor: crosshair; }
+  /* Lapis: a paleta fica logo abaixo da barra de ferramentas e so aparece com o
+     lapis ligado. Mesma linguagem visual da .tools — pilula escura, blur, 4px. */
+  .vp.lapis, .vp.lapis .tok { cursor: crosshair; }
+  .rabpal { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; align-items: center; gap: 6px; padding: 5px 7px; border-radius: var(--r-pill); background: rgba(15,17,30,.78); backdrop-filter: blur(8px); }
+  .rabpal.on { display: flex; }
+  .rabpal .sep { width: 1px; height: 18px; background: rgba(255,255,255,.16); }
+  .rabpal button { background: none; border: 0; color: #cfd3e6; padding: 4px 6px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .rabpal button:hover { background: rgba(255,255,255,.1); }
+  .rabpal button.on { background: rgba(255,255,255,.18); color: #fff; }
+  .rabpal .cor { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .rabpal .cor.on { border-color: #fff; }
+  .rabpal .esp { width: 22px; height: 22px; padding: 0; justify-content: center; }
+  .rabpal .esp b { display: block; border-radius: 50%; background: currentColor; }
   .ovl { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 40; }
   .measure small { font-weight: 700; opacity: .8; }
   .dice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -849,7 +862,7 @@
   }
 
   /* =================== MESA =================== */
-  const S = { mesa: null, gm: false, membros: [], perfis: {}, cenas: [], mapa: null, tokens: {}, meus: [], view: null, sel: null, painel: null, tab: null, rolagens: [], tool: 'mover', rulers: {}, chat: [], chatOk: false, naoLidas: 0, enq: null };
+  const S = { mesa: null, gm: false, membros: [], perfis: {}, cenas: [], mapa: null, tokens: {}, meus: [], view: null, sel: null, painel: null, tab: null, rolagens: [], tool: 'mover', rulers: {}, chat: [], chatOk: false, naoLidas: 0, enq: null, rabCor: '#ff5c5c', rabEsp: .09, rabForma: 'l' };
   let cam = { x: 40, y: 40, z: 1 };
   // Janela do token: posição e se está diminuída ficam neste navegador.
   try { const tp = JSON.parse(localStorage.getItem('hxh-mesa-tp') || 'null'); if (tp) { S.tpPos = tp.pos || null; S.tpMin = !!tp.min; S.tpTam = tp.tam || null; S.tpAntes = tp.antes || null; } } catch (e) {}
@@ -978,8 +991,18 @@
         : `<div class="wait"><div><svg><use href="#spiral"/></svg><h2>Nenhuma cena escolhida</h2><p>${S.gm ? 'Crie uma cena no painel ao lado.' : 'O narrador ainda vai mostrar algo.'}</p></div></div>`;
       st.innerHTML = html;
     } else if (v === 'mapa') {
-      st.innerHTML = html + `<div class="tools" id="tools"><button data-tool="mover" class="${S.tool === 'mover' ? 'on' : ''}" title="Mover (M)"><i class="ph ph-hand"></i> Mover</button><button data-tool="regua" class="${S.tool === 'regua' ? 'on' : ''}" title="Régua (R) · segure o esquerdo e clique com o direito para quebrar a rota"><i class="ph ph-ruler"></i> Régua</button><button data-tool="dados" title="Dados"><i class="ph ph-dice-five"></i> Dados</button></div>
-        <div class="vp ${S.tool === 'regua' ? 'ruler' : ''}" id="vp"><div class="world" id="world"><div class="area" id="area"><div class="gl"></div></div><svg class="ovl" id="ovl" width="1" height="1"></svg><div id="tokLayer"></div></div>
+      st.innerHTML = html + `<div class="tools" id="tools"><button data-tool="mover" class="${S.tool === 'mover' ? 'on' : ''}" title="Mover (M)"><i class="ph ph-hand"></i> Mover</button><button data-tool="regua" class="${S.tool === 'regua' ? 'on' : ''}" title="Régua (R) · segure o esquerdo e clique com o direito para quebrar a rota"><i class="ph ph-ruler"></i> Régua</button><button data-tool="lapis" class="${S.tool === 'lapis' ? 'on' : ''}" title="Rabiscar (L)"><i class="ph ph-pencil-simple"></i> Rabiscar</button><button data-tool="dados" title="Dados"><i class="ph ph-dice-five"></i> Dados</button></div>
+        <div class="rabpal ${S.tool === 'lapis' ? 'on' : ''}" id="rabpal">
+          ${[['l','scribble','Traço livre'],['r','line-segment','Reta'],['q','square','Retângulo'],['e','circle','Elipse']].map(([k, ic, tt]) => `<button data-rabf="${k}" class="${S.rabForma === k ? 'on' : ''}" title="${tt}"><i class="ph ph-${ic}"></i></button>`).join('')}
+          <span class="sep"></span>
+          ${['#ff5c5c','#ffb24d','#ffe066','#55d98d','#4d9dff','#c08cff','#ffffff'].map(c => `<button class="cor ${S.rabCor === c ? 'on' : ''}" data-rabc="${c}" style="background:${c}" title="Cor"></button>`).join('')}
+          <span class="sep"></span>
+          ${[['.05', 4], ['.09', 7], ['.16', 11]].map(([v, px]) => `<button class="esp ${String(S.rabEsp) === v ? 'on' : ''}" data-rabe="${v}" title="Espessura"><b style="width:${px}px;height:${px}px"></b></button>`).join('')}
+          <span class="sep"></span>
+          <button data-rabz title="Desfazer (Ctrl+Z)"><i class="ph ph-arrow-counter-clockwise"></i></button>
+          <button data-rabx title="Limpar tudo"><i class="ph ph-trash"></i></button>
+        </div>
+        <div class="vp ${S.tool === 'regua' ? 'ruler' : ''} ${S.tool === 'lapis' ? 'lapis' : ''}" id="vp"><div class="world" id="world"><div class="area" id="area"><div class="gl"></div></div><svg class="ovl" id="ovl" width="1" height="1"></svg><div id="tokLayer"></div></div>
         <div class="zoombar"><button id="zIn" title="Aproximar (+ ou Cmd/Ctrl + scroll)" aria-label="Aproximar"><i class="ph-bold ph-plus"></i></button><button id="zOut" title="Afastar (−)" aria-label="Afastar"><i class="ph-bold ph-minus"></i></button><button id="zOne" title="Tamanho real (1)" style="font-size:12px">1:1</button><button id="zFit" title="Ver o mapa inteiro (0)" aria-label="Ver o mapa inteiro"><i class="ph ph-crosshair"></i></button></div></div>`;
       montarMapa();
     } else {
@@ -990,11 +1013,22 @@
       if (b.dataset.tool === 'dados') { S.tab = 'dados'; renderSide(); $('#app').classList.add('side-open'); return; }
       setTool(b.dataset.tool);
     });
+    const marcar = (sel, attr, val) => $$(sel).forEach(x => x.classList.toggle('on', x.dataset[attr] === val));
+    $$('#rabpal [data-rabf]').forEach(b => b.onclick = () => { S.rabForma = b.dataset.rabf; marcar('#rabpal [data-rabf]', 'rabf', S.rabForma); });
+    $$('#rabpal [data-rabc]').forEach(b => b.onclick = () => { S.rabCor = b.dataset.rabc; marcar('#rabpal [data-rabc]', 'rabc', S.rabCor); });
+    $$('#rabpal [data-rabe]').forEach(b => b.onclick = () => { S.rabEsp = +b.dataset.rabe; marcar('#rabpal [data-rabe]', 'rabe', b.dataset.rabe); });
+    const bz = $('#rabpal [data-rabz]'); if (bz) bz.onclick = desfazerRabisco;
+    const bx = $('#rabpal [data-rabx]'); if (bx) bx.onclick = limparRabiscos;
     renderDiceToast();
     renderOrdem();
   }
   function setTool(t) {
     S.tool = t; $$('#tools button[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === t));
+    // A paleta e o cursor acompanham a ferramenta; um rabisco pela metade e descartado
+    // ao trocar de ferramenta, senao ele ficaria preso esperando um pointerup que nao vem.
+    const pal = $('#rabpal'); if (pal) pal.classList.toggle('on', t === 'lapis');
+    if (vp) vp.classList.toggle('lapis', t === 'lapis');
+    if (t !== 'lapis' && rab) { rab = null; desenharOverlay(); }
     const v = $('#vp'); if (v) v.classList.toggle('ruler', t === 'regua');
   }
   addEventListener('keyup', e => { if (e.code === 'Space') { espaco = false; const v = $('#vp'); if (v) v.classList.remove('grab'); } });
@@ -1008,6 +1042,9 @@
     if (v && e.code === 'Space' && !espaco) { e.preventDefault(); espaco = true; v.classList.add('grab'); }
     if (e.key === 'r' || e.key === 'R') setTool(S.tool === 'regua' ? 'mover' : 'regua');
     if (e.key === 'm' || e.key === 'M') setTool('mover');
+    if (e.key === 'l' || e.key === 'L') setTool(S.tool === 'lapis' ? 'mover' : 'lapis');
+    if (e.key === 'Escape' && rab) { rab = null; desenharOverlay(); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && S.tool === 'lapis') { e.preventDefault(); desfazerRabisco(); }
     if (e.key === 'Escape' && rul) { rul = null; desenharOverlay(); enviarRegua(null); }
     // Apagar o token selecionado. Mesma permissão do "Remover do mapa" em Ajustes
     // (dono ou narrador), e com a mesma confirmação — Delete sem pergunta apagaria
@@ -1019,7 +1056,7 @@
   });
 
   /* ---------- Battlemap ---------- */
-  let vp, world, drag = null, pointers = new Map(), pinch = null;
+  let vp, world, drag = null, pointers = new Map(), pinch = null, rab = null;
   function aplicarCam() {
     if (!world) return;
     world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`;
@@ -1152,7 +1189,7 @@
     w.appendChild(el); setTimeout(() => el.remove(), 2200);
   }
   function onPing(e) {
-    if (S.tool === 'regua' || e.target.closest('.tok, .zoombar, .tools, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
+    if (S.tool === 'regua' || S.tool === 'lapis' || e.target.closest('.tok, .zoombar, .tools, .rabpal, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
     const p = toWorld(e.clientX, e.clientY), x = p.x / CELL, y = p.y / CELL;
     const meu = Object.values(S.tokens).find(t => t.tipo === 'pj' && t.owner === NV.user.id);
     mostrarPing(x, y, S.gm ? COR_PING_GM : (meu && meu.cor) || '#00ff9d', S.gm ? 'Narrador' : '');
@@ -1643,9 +1680,76 @@
       ${pts.map((p, i) => `<circle cx="${p.x * CELL}" cy="${p.y * CELL}" r="${(i === 0 || i === pts.length - 1 ? 8 : 6) * k}" fill="${cor}" stroke="#1b1d2a" stroke-width="${2.5 * k}"/>`).join('')}
       ${nome ? `<text x="${fim.x * CELL + 14 * k}" y="${fim.y * CELL - 14 * k}" font-size="${14 * k}" font-family="Nunito, sans-serif" font-weight="800" fill="#fff" stroke="#1b1d2a" stroke-width="${4 * k}" paint-order="stroke">${esc(nome)} · ${txtDist(distQ(pts))}</text>` : ''}`;
   }
+  /* ---------- Rabiscos no mapa ----------
+     Moram em mapas.config.rabiscos — a mesma coluna JSONB que ja guarda config.grid e
+     config.gen, entao nao precisa de coluna nem tabela nova. Os pontos ficam em
+     CELULAS, como a rota e a regua, para o rabisco acompanhar o mapa no zoom e no pan.
+     Diferente da regua, a espessura NAO e dividida por cam.z: um rabisco e conteudo do
+     mapa, nao um indicador de tela, entao ele cresce e encolhe junto com o mapa. */
+  const rabiscos = () => { const m = mapaVisivel(); if (!m.config) m.config = {}; if (!Array.isArray(m.config.rabiscos)) m.config.rabiscos = []; return m.config.rabiscos; };
+  const RAB_MAX = 400;   // teto para o JSONB nao crescer sem fim numa mesa longa
+
+  function rabiscoSVG(r) {
+    const p = r.p || []; if (!p.length) return '';
+    const cor = r.c || '#ff5c5c', w = (r.w || .09) * CELL;
+    const com = `fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+    if (r.k === 'l') return p.length < 2 ? `<circle cx="${p[0][0] * CELL}" cy="${p[0][1] * CELL}" r="${w / 2}" fill="${cor}"/>`
+      : `<polyline points="${p.map(q => `${q[0] * CELL},${q[1] * CELL}`).join(' ')}" ${com}/>`;
+    if (p.length < 2) return '';
+    const [a, b] = [p[0], p[p.length - 1]];
+    if (r.k === 'r') return `<line x1="${a[0] * CELL}" y1="${a[1] * CELL}" x2="${b[0] * CELL}" y2="${b[1] * CELL}" ${com}/>`;
+    if (r.k === 'q') return `<rect x="${Math.min(a[0], b[0]) * CELL}" y="${Math.min(a[1], b[1]) * CELL}" width="${Math.abs(b[0] - a[0]) * CELL}" height="${Math.abs(b[1] - a[1]) * CELL}" ${com}/>`;
+    if (r.k === 'e') return `<ellipse cx="${(a[0] + b[0]) / 2 * CELL}" cy="${(a[1] + b[1]) / 2 * CELL}" rx="${Math.abs(b[0] - a[0]) / 2 * CELL}" ry="${Math.abs(b[1] - a[1]) / 2 * CELL}" ${com}/>`;
+    return '';
+  }
+
+  /* Gravar e so para o narrador: `mapas` e a linha dele, e a politica do banco nao deixa
+     o jogador escrever nela. Por isso o rabisco do jogador chega a todos por broadcast e
+     quem o guarda e o navegador do narrador, ao receber o evento. Com narrador na mesa
+     — que e o caso em jogo — o rabisco de todo mundo sobrevive ao F5. */
+  let rabT = null;
+  function gravarRabiscos() {
+    if (!S.gm) return;
+    // Mapa em pre-visualizacao ainda nao tem linha no banco: gravar aqui jogaria o
+    // rabisco do rascunho em cima do mapa que esta ao vivo.
+    if (S.mapaPreview) return;
+    clearTimeout(rabT);
+    rabT = setTimeout(async () => {
+      const m = S.mapa; if (!m || !m.id) return;
+      const cfg = Object.assign({}, m.config || {}, { rabiscos: rabiscos().slice(-RAB_MAX) });
+      m.config = cfg;
+      if (S.mapaPreview) S.mapaPreview.config = cfg;
+      const { error } = await sb.from('mapas').update({ config: cfg }).eq('id', m.id);
+      if (error) toast(errMsg(error), 'warning');
+    }, 600);
+  }
+  function addRabisco(r, meu) {
+    const L = rabiscos(); L.push(r); if (L.length > RAB_MAX) L.splice(0, L.length - RAB_MAX);
+    desenharOverlay();
+    if (meu && channel) channel.send({ type: 'broadcast', event: 'rabisco', payload: { r } });
+    gravarRabiscos();
+  }
+  function desfazerRabisco() {
+    const L = rabiscos(); if (!L.length) { toast('Nada para desfazer', 'info'); return; }
+    L.pop(); desenharOverlay();
+    if (channel) channel.send({ type: 'broadcast', event: 'rabisco', payload: { desfazer: true } });
+    gravarRabiscos();
+  }
+  function limparRabiscos() {
+    if (!rabiscos().length) return;
+    if (!confirm('Apagar todos os rabiscos deste mapa?')) return;
+    rabiscos().length = 0; desenharOverlay();
+    if (channel) channel.send({ type: 'broadcast', event: 'rabisco', payload: { limpar: true } });
+    gravarRabiscos();
+  }
+
   function desenharOverlay() {
     const o = $('#ovl'); if (!o) return;
     let h = '';
+    // Os rabiscos vao PRIMEIRO: regua, rota e pings sao indicadores de agora e ficam
+    // por cima do que esta desenhado no mapa.
+    rabiscos().forEach(r => { h += rabiscoSVG(r); });
+    if (rab) h += rabiscoSVG(rab);
     const agora = Date.now();
     Object.entries(S.rulers).forEach(([u, r]) => { if (agora - r.t > 4000) delete S.rulers[u]; else h += rotaSVG(r.pts, '#4d9dff', r.nome); });
     if (rul) h += rotaSVG(rul.pts.concat([rul.cur]), '#ffb24d');
@@ -1693,7 +1797,7 @@
   function fecharEnquadrar() { if (!S.enq) return; S.enq = null; renderTokens(); }
   function onDown(e) {
     if (e.button === 2) return;
-    if (e.target.closest('.zoombar, .tools, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
+    if (e.target.closest('.zoombar, .tools, .rabpal, .viewsw, .tokpanel, .tok-abrir, .tok-enq, .ordem')) return;
     // botão do meio ou espaço segurado = pan, em qualquer ferramenta
     if (e.button === 1 || espaco) {
       e.preventDefault(); try { vp.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1703,6 +1807,11 @@
     try { vp.setPointerCapture(e.pointerId); } catch (err) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; drag = null; return; }
+    if (S.tool === 'lapis' && pointers.size === 1) {
+      const w = toWorld(e.clientX, e.clientY);
+      rab = { k: S.rabForma, c: S.rabCor, w: S.rabEsp, p: [[w.x / CELL, w.y / CELL]] };
+      drag = null; desenharOverlay(); return;
+    }
     if (S.tool === 'regua' && e.pointerType !== 'touch' || S.tool === 'regua' && pointers.size === 1 && e.pointerType === 'touch') {
       const c = centro(toWorld(e.clientX, e.clientY)); rul = { pts: [c], cur: c }; desenharOverlay(); return;
     }
@@ -1755,6 +1864,14 @@
       const now = performance.now(); if (now - lastRul > 90) { lastRul = now; enviarRegua(rul.pts.concat([rul.cur])); }
       return;
     }
+    if (rab) {
+      const w = toWorld(e.clientX, e.clientY), q = [w.x / CELL, w.y / CELL];
+      // Traco livre acumula pontos; reta, retangulo e elipse so tem comeco e fim, entao
+      // o segundo ponto e reescrito em vez de empilhado.
+      if (rab.k === 'l') { const u = rab.p[rab.p.length - 1]; if (Math.hypot(q[0] - u[0], q[1] - u[1]) > .04) rab.p.push(q); }
+      else rab.p[1] = q;
+      desenharOverlay(); return;
+    }
     if (!drag) return;
     const dist = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
     if (dist > 4) { drag.moved = true; clearTimeout(enqT); }
@@ -1786,6 +1903,14 @@
     if (pointers.size < 2) pinch = null;
     vp.classList.remove('panning');
     const m = $('#measure'); if (m) m.remove();
+    if (rab) {
+      const r = rab; rab = null;
+      // Um toque sem arrastar vira ponto no traco livre e nada nas formas — uma reta de
+      // comprimento zero so sujaria o mapa com algo invisivel.
+      if (r.k === 'l' || r.p.length > 1) { r.p = r.p.map(q => [+q[0].toFixed(3), +q[1].toFixed(3)]); addRabisco(r, true); }
+      else desenharOverlay();
+      return;
+    }
     if (rul) { rul = null; desenharOverlay(); enviarRegua(null); return; }
     const d = drag; drag = null; desenharOverlay();
     if (!d) return;
@@ -3667,7 +3792,15 @@
         if (vistaAtual() === 'cena') renderStage();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mapas', filter: f }, ({ eventType, new: n }) => {
-        S.mapa = eventType === 'DELETE' ? null : n; if (vistaAtual() === 'mapa') renderStage();
+        // Rabisco grava em mapas.config, e esta assinatura chega a cada traco. Remontar o
+        // palco por isso piscaria o mapa e recentralizaria a camera no meio do desenho —
+        // entao, quando so os rabiscos mudaram, o overlay e redesenhado e mais nada.
+        const soRabisco = eventType !== 'DELETE' && S.mapa && n.id === S.mapa.id &&
+          JSON.stringify(Object.assign({}, S.mapa, { config: Object.assign({}, S.mapa.config, { rabiscos: 0 }) })) ===
+          JSON.stringify(Object.assign({}, n, { config: Object.assign({}, n.config, { rabiscos: 0 }) }));
+        S.mapa = eventType === 'DELETE' ? null : n;
+        if (soRabisco) { desenharOverlay(); return; }
+        if (vistaAtual() === 'mapa') renderStage();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mesa_membros', filter: f }, async ({ eventType, new: n, old: o }) => {
         if (eventType === 'DELETE') { S.membros = S.membros.filter(x => !(x.user_id === o.user_id)); if (o.user_id === NV.user.id && !S.gm) { toast('Você saiu desta mesa', 'hand-waving'); setTimeout(() => location.href = 'mesa.html', 1200); return; } }
@@ -3676,6 +3809,14 @@
       })
       .on('broadcast', { event: 'tok' }, ({ payload: p }) => {
         const t = S.tokens[p.id]; if (!t) return; Object.assign(t, p); if ($('#tokLayer')) atualizarToken(t); else renderOrdem(); if (S.sel === t.id) renderTokPanel();
+      })
+      .on('broadcast', { event: 'rabisco' }, ({ payload: p }) => {
+        const L = rabiscos();
+        if (p.limpar) L.length = 0;
+        else if (p.desfazer) L.pop();
+        else if (p.r) { L.push(p.r); if (L.length > RAB_MAX) L.splice(0, L.length - RAB_MAX); }
+        desenharOverlay();
+        gravarRabiscos();   // so o narrador grava; e por isso que o rabisco do jogador persiste
       })
       .on('broadcast', { event: 'ping' }, ({ payload: p }) => mostrarPing(p.x, p.y, COR_PING_GM, 'Narrador'))
       // Evento próprio: o ping do mapa é sempre do narrador, o do token carrega de
