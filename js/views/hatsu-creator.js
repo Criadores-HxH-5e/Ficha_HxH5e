@@ -229,6 +229,20 @@ function renderHatsuCreator(container) {
        esses nomes dentro do texto do efeito: o jogador escolhia e nada era registrado,
        nem cobrado pelo nivel. Aqui a escolha vira dado, com a mesma trava de nivel que
        o criador ja usa para os efeitos (nivel do personagem + 2 por Restricao Extrema). */
+    /* Vigor Contínuo convivendo com restrição de Exaustão é permitido pelo livro, mas só
+       pelas reações: o card diz isso, senão o jogador acha que a redução também vale.
+       (Fôlego Infinito nunca chega aqui — a combinação é barrada na entrada.) */
+    window._hAvisoExaustao = function (itemId, hb) {
+        if (!window.EFEITOS_ANTI_EXAUSTAO || !(itemId in window.EFEITOS_ANTI_EXAUSTAO)) return '';
+        const c = window.conflitoExaustao && window.conflitoExaustao(hb);
+        if (!c || c.efeitos.indexOf(itemId) < 0) return '';
+        return '<div style="background:#f9731615;border:1px solid #f9731655;border-radius:8px;padding:7px 9px;margin-top:8px">'
+            + '<div style="font-size:8px;font-weight:900;color:#fb923c">\u26a0 Vale só o ganho de reações</div>'
+            + '<div style="font-size:7px;color:#9ca3af;line-height:1.45;margin-top:2px">Este Hatsu tem '
+            + c.nomesRestricoes.join(' e ') + ', que impõe Exaustão. A redução de Exaustão NÃO se aplica aqui — '
+            + 'o livro permite levar o efeito junto apenas pelas reações.</div></div>';
+    };
+
     window._hSubefeitoPicker = function (itemId, hb, cor) {
         const t = (window.SUBEFEITOS_DB || {})[itemId];
         if (!t) return '';
@@ -481,6 +495,7 @@ function renderHatsuCreator(container) {
             if (sel && !isPure) specialInputHtml += window._hGrauGenericoPicker(item.id, hb, p.bs);
             if (sel && !isPure) specialInputHtml += window._hGrauDirigidoPicker(item.id, hb, p.bs);
             if (sel) specialInputHtml += window._hSubefeitoPicker(item.id, hb, p.bs);
+            if (sel) specialInputHtml += window._hAvisoExaustao(item.id, hb);
             if (sel && item.id === 'rg_p8') {
                 /* A ÚNICA restrição repetível: uma compra por condição. As cópias são
                    entradas duplicadas em hb.rg (ver o comentário em nen-affinity.js), e o
@@ -4434,6 +4449,14 @@ function _hBlockedByAlcanceAreaLimit(hb, id) {
 window._hToggleR = function(id, tipo) {
     const hb = state.hatsuBuilder; if (!hb) return;
     const arr = tipo === 'rg' ? hb.rg : hb.rc;
+    // Mesma regra pelo outro lado: a restrição também não entra se o efeito já estiver lá.
+    const _cx = window.conflitoExaustaoAoIncluir && window.conflitoExaustaoAoIncluir(hb, id, tipo);
+    if (_cx) {
+        alert('\u274c Combinação não permitida\n\n' + _cx.nomesRestricoes.join(' e ') +
+              ' impõe Exaustão, que ' + _cx.nomesEfeitos.join(' e ') + ' anula.\n\n' +
+              'Não faria sentido receber o benefício da restrição e ficar imune ao ônus dela.');
+        return;
+    }
     const idx = arr.indexOf(id);
     if (idx > -1) {
         arr.splice(idx, 1);
@@ -4641,6 +4664,14 @@ function _hTryComprarEfeito(hb, item, id, tipo, pn, isRepetivel) {
 window._hToggleE = function(id, tipo, pn) {
     const hb = state.hatsuBuilder; if (!hb) return;
     const arr = tipo === 'eg' ? hb.eg : hb.ec;
+    // Exaustão: barra a combinação que o livro proíbe, ANTES de entrar no Hatsu.
+    const _cx = window.conflitoExaustaoAoIncluir && window.conflitoExaustaoAoIncluir(hb, id, tipo);
+    if (_cx) {
+        alert('\u274c Combinação não permitida\n\n' + _cx.nomesEfeitos.join(' e ') +
+              ' anula a Exaustão que ' + _cx.nomesRestricoes.join(' e ') + ' impõe.\n\n' +
+              'Não faria sentido receber o benefício da restrição e ficar imune ao ônus dela.');
+        return;
+    }
     const item = _hFindEfeitoDB(id);
     const isRepetivel = window.isEfeitoRepetivel(item);
 
@@ -4661,6 +4692,14 @@ window._hToggleE = function(id, tipo, pn) {
 window._hAddRepetivelE = function(id, tipo, pn) {
     const hb = state.hatsuBuilder; if (!hb) return;
     const arr = tipo === 'eg' ? hb.eg : hb.ec;
+    // Mesma guarda de Exaustão do _hToggleE: esta é a OUTRA porta de compra (os controles
+    // de cópia +/−), e sem a guarda aqui dava para entrar por ela.
+    const _cx = window.conflitoExaustaoAoIncluir && window.conflitoExaustaoAoIncluir(hb, id, tipo);
+    if (_cx) {
+        alert('\u274c Combinação não permitida\n\n' + _cx.nomesEfeitos.join(' e ') +
+              ' anula a Exaustão que ' + _cx.nomesRestricoes.join(' e ') + ' impõe.');
+        return;
+    }
     const item = _hFindEfeitoDB(id);
     if (!window.isEfeitoRepetivel(item)) return;
     const char = state.currentChar;

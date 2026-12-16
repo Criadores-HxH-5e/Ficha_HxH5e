@@ -149,9 +149,9 @@
         { id:'ri_e18', nome:"Estabilização de Aura",   desc:"Diminui custo de aura do Hatsu em 15% (mínimo 10%)",                        req:"Nível 5",  pn:1 },
         { id:'ri_e19', nome:"Soco Demolidor",          desc:"Gasta 10% aura: vantagem no próximo ataque e ignora resistências físicas",  req:"Nível 5",  pn:1 },
         { id:'ri_e20', nome:"Fúria Potencializada",    desc:"Ataques causam +1d6 de dano",                                               req:"Nível 6",  pn:1, repetivel:true },
-        { id:'ri_e21', nome:"Fôlego Infinito",         desc:"Imunidade à Exaustão até o fim do combate",                                 req:"Nível 6",  pn:1 },
+        { id:'ri_e21', nome:"Fôlego Infinito",         desc:"Imunidade à Exaustão até o fim do combate",                                 req:"Nível 6",  pn:1, nota:"Não é possível pegar uma restrição que cause Exaustão e anulá-la com este efeito — não faria sentido receber o benefício da restrição e ficar imune ao ônus dela." },
         { id:'ri_e22', nome:"Equiparação",             desc:"Equipara um atributo escolhido ao do alvo engajado pela duração",           req:"Nível 7 — INT ou SAB 3+ ou 3 restrições pesadas", pn:1 },
-        { id:'ri_e23', nome:"Vigor Contínuo",          desc:"Reduz 1 grau de Exaustão em combate e adiciona 2 Reações",                  req:"Nível 7",  pn:1 },
+        { id:'ri_e23', nome:"Vigor Contínuo",          desc:"Reduz 1 grau de Exaustão em combate e adiciona 2 Reações",                  req:"Nível 7",  pn:1, nota:"Não é possível pegar uma restrição que cause Exaustão e anulá-la com este efeito. É possível, porém, usá-lo para se beneficiar APENAS do ganho de reações, se quiser: nesse caso a redução de Exaustão não se aplica." },
         { id:'ri_e24', nome:"Carga de Energia",        desc:"Armazena energia e dobra dano do próximo ataque (1x por combate)",          req:"Nível 8",  pn:1 },
         { id:'ri_e25', nome:"Corpo de Aço",            desc:"10 RD contra Explosivo, Balístico ou Mortal (escolha um)",                  req:"Nível 8",  pn:1 },
         { id:'ri_e26', nome:"Vitalidade Extra",        desc:"Recupera 1d6+CON PV ao cair abaixo de 50% da vida (1x por combate)",        req:"Nível 8",  pn:1 },
@@ -865,6 +865,42 @@ window.migrarBeneficioForaDeFaixa = function (h) {
         if (v >= item.bnf.split(/\s[Oo][Uu]\s/).length) { bc[id] = null; mudou = true; }
     });
     return mudou;
+};
+
+/* Exaustão: restrição que a causa × efeito que a anula (livro 3.0, 9135 e 9179).
+   Fôlego Infinito bloqueia a combinação, porque ele só dá a imunidade — levar os dois é
+   receber o benefício da restrição sem o ônus. Vigor Contínuo NÃO bloqueia: o livro
+   permite leva-lo junto para aproveitar só o ganho de reações. */
+window.RESTRICOES_EXAUSTAO = ['rg_l9', 'rg_m7'];
+window.EFEITOS_ANTI_EXAUSTAO = { ri_e21: true, ri_e23: false };   // valor = bloqueia?
+
+window.conflitoExaustao = function (hb) {
+    if (!hb) return null;
+    const efeitos = [].concat(hb.eg || [], hb.ec || []);
+    const restr = [].concat(hb.rg || [], hb.rc || []);
+    const achadas = window.RESTRICOES_EXAUSTAO.filter(function (r) { return restr.indexOf(r) >= 0; });
+    if (!achadas.length) return null;
+    const ids = Object.keys(window.EFEITOS_ANTI_EXAUSTAO).filter(function (e) { return efeitos.indexOf(e) >= 0; });
+    if (!ids.length) return null;
+    const nome = function (i) { return (window.itemHatsuPorId(i) || {}).nome || i; };
+    return {
+        efeitos: ids, restricoes: achadas,
+        nomesEfeitos: ids.map(nome), nomesRestricoes: achadas.map(nome),
+        bloqueia: ids.some(function (e) { return window.EFEITOS_ANTI_EXAUSTAO[e]; }),
+    };
+};
+
+/* O conflito que a inclusao de `novo` CRIARIA, ou null. Serve para barrar antes de
+   entrar, em vez de so avisar depois. */
+window.conflitoExaustaoAoIncluir = function (hb, novo, tipo) {
+    if (!hb || !novo) return null;
+    const copia = { eg: (hb.eg || []).slice(), ec: (hb.ec || []).slice(),
+                    rg: (hb.rg || []).slice(), rc: (hb.rc || []).slice() };
+    if (!copia[tipo]) return null;
+    if (copia[tipo].indexOf(novo) >= 0) return null;
+    copia[tipo].push(novo);
+    const c = window.conflitoExaustao(copia);
+    return c && c.bloqueia ? c : null;
 };
 
 window.hatsuProibidoDanoDireto = function (h) {
