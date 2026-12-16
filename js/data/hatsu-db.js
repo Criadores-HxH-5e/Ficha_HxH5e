@@ -85,7 +85,7 @@
 
   // ── EFEITOS GERAIS ─────────────────────────────────────
   efeitos_gerais: [
-    { id:'eg1',  nome:"Aumento de Alcance",      desc:"Aumenta o alcance em +1,5m (Máx. 3 usos). Em níveis superiores: +1,5m",               req:"Nível 1", pn:1, repetivel:true },
+    { id:'eg1',  nome:"Aumento de Alcance",      desc:"Aumenta o alcance em +1,5m (Máx. 3 usos). Em níveis superiores: +1,5m",               req:"Nível 1", pn:1, repetivel:true, maxUsos:3 },
     { id:'eg2',  nome:"Aumento de Duração",      desc:"+1 rodada extra de duração por escolha. Ao atingir 10 rodadas: evolui em minutos",     req:"Nível 1", pn:1, repetivel:true },
     { id:'eg3',  nome:"Condição Perigosa",       desc:"Aplica 1 condição por 1 rodada (mín.). Níveis sup.: outra condição ou +1 rodada",       req:"Nível 1", pn:1, nota:"Quase todas as condições exigem um TR. Forma alternativa e independente de aplicar condições, pelo Acesso do Personagem a Níveis de Efeito (que varia com Restrições Extremas):\nNível 1-3 → Condições Fracas · Nível 4-6 → Médias · Nível 7-9 → Fortes · Nível 10-12 → Extremas." },
     { id:'eg4',  nome:"Efeito Alternativo",      desc:"Cria diferentes 'modos' de uso do Hatsu (ex: Gon — Pedra, Papel, Tesoura). Selecione o efeito do modo alternativo — não cobra P.N extra.", req:"Nível 1", pn:0, nota:"Materializações Complexas (um Hatsu manifestado através de outro Hatsu) EXIGEM a restrição \"Boneca Russa\" e/ou este efeito." },
@@ -93,7 +93,7 @@
     { id:'eg6',  nome:"Poder é Intenção",        desc:"O efeito selecionado é direcionado a inimigo(s). Selecione o efeito desejado — não cobra P.N extra.", req:"Nível 1", pn:0 },
     { id:'eg7',  nome:"Poder Valioso",           desc:"+1 Grau de potência na ativação (respeitando a Mecânica da Categoria)",                req:"Nível 1", pn:2 },
     { id:'eg8',  nome:"Redução de custo",        desc:"Reduz 5% do custo do Hatsu. Com 2+ Restr. Pesadas: -10%. Com Extrema: -25%",            req:"Nível 1 — custo > 10%", pn:1 },
-    { id:'eg9',  nome:"Ajuste de Forma (Área)",  desc:"Aplica área de 1,5m (cone, linha ou esfera). Máx. 3 usos. Evolui em +1,5m ou nova forma", req:"Nível 2", pn:1, repetivel:true },
+    { id:'eg9',  nome:"Ajuste de Forma (Área)",  desc:"Aplica área de 1,5m (cone, linha ou esfera). Máx. 3 usos. Evolui em +1,5m ou nova forma", req:"Nível 2", pn:1, repetivel:true, maxUsos:3 },
     { id:'eg10', nome:"Flagelo da Mente",        desc:"O Hatsu causa dano psíquico (Reduzindo a sanidade). Hatsus de dano já começam com 1d10+Atributo por padrão. Sendo escolhido como efeito secundário, cause 1d8 de dano psíquico. Verifique condições que também reduzem sanidade",  req:"Nível 2", pn:1 },
     { id:'eg11', nome:"Ativação Rápida",         desc:"Usa o Hatsu como Ação Bônus em vez de Ação Principal, à escolha",                      req:"Nível 3 (ou Nível 1 via 5 Graus iniciais)", pn:1 },
     { id:'eg12', nome:"Efeito Cuidadoso",        desc:"Hatsu em área pode selecionar alvos específicos dentro dela",                           req:"Nível 3", pn:1 },
@@ -137,7 +137,7 @@
         { id:'ri_e6',  nome:"Impacto Pesado",          desc:"TR de FOR: empurra em 3m alvo(s) que falhem, independente do dano",         req:"Nível 2",  pn:1 },
         { id:'ri_e7',  nome:"Pele de Pedra",           desc:"3 RD contra danos de Impacto, Perfurante e Cortante",                       req:"Nível 2",  pn:1 },
         { id:'ri_e8',  nome:"Postura de Ferro",        desc:"Imune a ser empurrado ou derrubado",                                        req:"Nível 2",  pn:1 },
-        { id:'ri_e9',  nome:"Aura Afiada",             desc:"Reduz margem de crítico em 1 (máx. 2 usos)",                                req:"Nível 3",  pn:1, repetivel:true },
+        { id:'ri_e9',  nome:"Aura Afiada",             desc:"Reduz margem de crítico em 1 (máx. 2 usos)",                                req:"Nível 3",  pn:1, repetivel:true, maxUsos:2 },
         { id:'ri_e10', nome:"Explosão de Aura",        desc:"Causa dano em área de pelo menos 1,5m ao redor",                            req:"Nível 3",  pn:1 },
         { id:'ri_e11', nome:"Golpe Reforçado",         desc:"Adiciona 1d8 extra ao dano do Hatsu",                                       req:"Nível 3",  pn:1, repetivel:true },
         { id:'ri_e12', nome:"Penetração Dolorosa",     desc:"+5 dano perfurante e desvantagem na próxima resistência física do alvo",    req:"Nível 3",  pn:1 },
