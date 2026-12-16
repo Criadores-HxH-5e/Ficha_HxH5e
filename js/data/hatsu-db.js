@@ -14,7 +14,7 @@
       { id:'rg_l8',  nome:"Efeitos Negativos Pré-Ativação 1",desc:"Receber condições leves/fracas",                                             bnf:"Após ter falhado no TR, a condição funciona por 1 rodada sem o alvo realizar testes para se libertar ao fim de seu turno", lore:"A restrição limita o usuário a ativar o Hatsu apenas após sofrer algum tipo de condição leve/fraca. Revelando um personagem mais confiante de lutar em desvantagem ou que se expõe sem muito medo logo no início de seus conflitos." },
       { id:'rg_l9',  nome:"Efeitos Negativos Exaustão 1",   desc:"Receber 1 nível de exaustão após, durante ou antes da ativação",              bnf:"+1(-1) Grau/Passo no Alcance ou +1(-1) Grau/Passo na Área", lore:"A restrição obriga o personagem a sofrer a exaustão, mas permite que o usuário escolha essa limitação como algo prévio ou como consequência de seus esforços durante ou após o Hatsu." },
       { id:'rg_m9',  nome:"Golpe/Toque",               desc:"O Hatsu depende de acertar/receber um golpe físico (ou toque hostil/indesejado) de seu alvo para ativar", bnf:"+1(-1) na CD do TR", lore:'A restrição limita o usuário a ativar o Hatsu apenas após ter atingido ou tocado de forma hostil/indesejada um alvo. O próprio toque pode funcionar como um ataque, mas não "carrega" o poder do Hatsu ainda — o Hatsu é ativado depois que esse golpe/toque funcionar. A maioria dos manipuladores coercitivos age com essa restrição ao "marcar" seus alvos.' },
-      { id:'rg_l10', nome:"Interação Sensorial Simples",desc:"Ver, ouvir, tocar o alvo (forma não hostil) ou falar, ser visto, ouvido, tocado pelo alvo", bnf:"Aplica 2 Grau/Passo no Alcance (3m) ou 1 Grau/Passo na Área (1,5m)", lore:"A restrição limita o usuário a ativar ou manter o Hatsu apenas se/enquanto uma das interações sensoriais forem cumpridas ou mantidas (à escolha do usuário). Deve ser considerada no máximo como nos últimos 30 segundos (5 rodadas) antes da ativação do Hatsu." },
+      { id:'rg_l10', nome:"Interação Sensorial Simples",desc:"Ver, ouvir, tocar o alvo (forma não hostil) ou falar, ser visto, ouvido, tocado pelo alvo", bnf:"Aplica 2 Grau/Passo no Alcance (3m) ou 1 Grau/Passo na Área (1,5m)", lore:"A restrição limita o usuário a ativar ou manter o Hatsu apenas se/enquanto uma das interações sensoriais forem cumpridas ou mantidas (à escolha do usuário). Deve ser considerada no máximo como nos últimos 30 segundos (5 rodadas) antes da ativação do Hatsu.", nota:"Não se aplica duas vezes — uma para a visão e outra para ser ouvido. A mesma restrição vale uma vez, para um aspecto ou para ambos. Restrições que pesam sobre o mesmo aspecto não somam: a maior sobrepõe as outras." },
       { id:'rg_l11', nome:"Limitação de Alvos",        desc:"Limitar alvos entre 3–5 com Hatsus contínuos ou de alcance/área superior a 6m", bnf:"+1 Grau/Passo de dano/cura ou Aplica +1 condição", lore:"A restrição reduz as capacidades do Hatsu em quantidade de alvos (seja por um Hatsu de longa duração ou Alcance/Área) para ser mais efetivo sobre um grupo específico/menor de pessoas." },
       { id:'rg_l12', nome:"Limitação de Movimento 1",  desc:"Cumprir ação livre e não se mover no turno",                                  bnf:"+1(-1) Jogadas de Acerto", lore:"A restrição limita o usuário a ativar o Hatsu apenas após cumprir uma ação livre (como soltar um objeto, falar, piscar ou qualquer ação menos significante) e não se mover no turno." },
       { id:'rg_l13', nome:"Limitação de Movimento 2",  desc:"Consome movimento + Teste de Aptidão (perícia)",                              bnf:"+1(-1) em Jogadas de Acerto ou +1(-1) na CD do TR", lore:"A restrição limita o usuário a ativar o Hatsu apenas após se mover (deslocamento) e ainda realizar um teste de perícia (qualquer teste imposto pelo usuário). O valor mínimo do teste sempre será o cálculo padrão de TR." },
@@ -70,7 +70,7 @@
       { id:'rg_v10', nome:"Zetsu por falha",           desc:"Impõe Zetsu no usuário caso o Hatsu não seja concluído com sucesso (o objetivo precisa ser definido ao ativar, como acertar, superar um teste ou durar até o fim da duração)", bnf:"Quantidade de Grau/Passo em Alcance/Área adicionados = Quantidade de Rodadas em Zetsu obrigado a realizar após a falha", lore:"A restrição impõe Zetsu sobre o próprio usuário caso o objetivo do Hatsu falhe. O objetivo depende diretamente da construção do Hatsu e deve ser declarado: causar dano, manipular, destruir, convencer, aplicar uma condição, etc." },
     ],
     extremas: [
-      { id:'rg_e1',  nome:"Condição Alheia ou Simbiótica",desc:"O Hatsu só pode ser ativado, desativado ou mantido utilizando aura de um aliado, podendo superar o custo de 100%", bnf:"+4 Rodadas por membro da condição ou -10% de custo por membro", lore:"Impõe a necessidade de outros aliados para ativar, desativar ou manter um Hatsu — todos os envolvidos precisam estar vivos e dispostos a compartilhar suas auras, senão o Hatsu é impedido. O custo é dividido entre todos os membros (rebalanceável), com custo mínimo de 5% por participante. Também serve para desativar Hatsus com característica de Maldição (duração indeterminada/permanente). Combinável com \"Contrato Simples\" para cláusulas de inclusão/liberação de pessoas." },
+      { id:'rg_e1',  nome:"Condição Alheia ou Simbiótica",desc:"O Hatsu só pode ser ativado, desativado ou mantido utilizando aura de um aliado, podendo superar o custo de 100%", bnf:"+4 Rodadas por membro da condição ou -10% de custo por membro", lore:"Impõe a necessidade de outros aliados para ativar, desativar ou manter um Hatsu — todos os envolvidos precisam estar vivos e dispostos a compartilhar suas auras, senão o Hatsu é impedido. O custo é dividido entre todos os membros (rebalanceável), com custo mínimo de 5% por participante. Também serve para desativar Hatsus com característica de Maldição (duração indeterminada/permanente). Combinável com \"Contrato Simples\" para cláusulas de inclusão/liberação de pessoas.", nota:"É possível usar a restrição \"Contrato Simples\" para combinar uma cláusula de inclusão ou de liberação de pessoas desta restrição." },
       { id:'rg_e2',  nome:"Condição Hostil",           desc:"O Hatsu só pode ser ativado se um aliado morrer ou sofrer dano pré-letal como desmembramento, 10% de vida, sangramento extremo ou inconsciência (enquanto consciente)", bnf:"Os dados de dano são maximizados (não rolados) e a área de efeito é dobrada" },
       { id:'rg_e3',  nome:"Condição Única de Ativação",desc:"O Hatsu só pode ser usado uma única vez em toda a vida do usuário",           bnf:"Permite ao Hatsu uma Reencarnação/Ressuscitação (não considerado Nen-Post-Morten). Após isso, perde-se o Hatsu" },
       { id:'rg_e4',  nome:"Dano Permanente Constante", desc:"Perder 5 de vida/sanidade (por ativação) permanentemente",                   bnf:"+4 em Testes de Concentração (TR de CON) ou +4 Rodadas", lore:"A restrição obriga o usuário a reduzir permanentemente seus recursos de PV ou Sanidade. A perda pode ser escolhida entre PV ou Sanidade." },
@@ -87,8 +87,8 @@
   efeitos_gerais: [
     { id:'eg1',  nome:"Aumento de Alcance",      desc:"Aumenta o alcance em +1,5m (Máx. 3 usos). Em níveis superiores: +1,5m",               req:"Nível 1", pn:1, repetivel:true },
     { id:'eg2',  nome:"Aumento de Duração",      desc:"+1 rodada extra de duração por escolha. Ao atingir 10 rodadas: evolui em minutos",     req:"Nível 1", pn:1, repetivel:true },
-    { id:'eg3',  nome:"Condição Perigosa",       desc:"Aplica 1 condição por 1 rodada (mín.). Níveis sup.: outra condição ou +1 rodada",       req:"Nível 1", pn:1 },
-    { id:'eg4',  nome:"Efeito Alternativo",      desc:"Cria diferentes 'modos' de uso do Hatsu (ex: Gon — Pedra, Papel, Tesoura). Selecione o efeito do modo alternativo — não cobra P.N extra.", req:"Nível 1", pn:0 },
+    { id:'eg3',  nome:"Condição Perigosa",       desc:"Aplica 1 condição por 1 rodada (mín.). Níveis sup.: outra condição ou +1 rodada",       req:"Nível 1", pn:1, nota:"Quase todas as condições exigem um TR. Forma alternativa e independente de aplicar condições, pelo Acesso do Personagem a Níveis de Efeito (que varia com Restrições Extremas):\nNível 1-3 → Condições Fracas · Nível 4-6 → Médias · Nível 7-9 → Fortes · Nível 10-12 → Extremas." },
+    { id:'eg4',  nome:"Efeito Alternativo",      desc:"Cria diferentes 'modos' de uso do Hatsu (ex: Gon — Pedra, Papel, Tesoura). Selecione o efeito do modo alternativo — não cobra P.N extra.", req:"Nível 1", pn:0, nota:"Materializações Complexas (um Hatsu manifestado através de outro Hatsu) EXIGEM a restrição \"Boneca Russa\" e/ou este efeito." },
     { id:'eg5',  nome:"Esforço Sacrificial (Memória Esgotada)",     desc:"Acessa graus de potência de outra categoria: gasta 15% aura ou 5 de sanidade por grau", req:"Nível 1", pn:1 },
     { id:'eg6',  nome:"Poder é Intenção",        desc:"O efeito selecionado é direcionado a inimigo(s). Selecione o efeito desejado — não cobra P.N extra.", req:"Nível 1", pn:0 },
     { id:'eg7',  nome:"Poder Valioso",           desc:"+1 Grau de potência na ativação (respeitando a Mecânica da Categoria)",                req:"Nível 1", pn:2 },
@@ -99,10 +99,10 @@
     { id:'eg12', nome:"Efeito Cuidadoso",        desc:"Hatsu em área pode selecionar alvos específicos dentro dela",                           req:"Nível 3", pn:1 },
     { id:'eg13', nome:"Reação Defensiva",        desc:"Usa o Hatsu como reação para se defender ou proteger aliado",                           req:"Nível 3 — SAB 3+", pn:1 },
     { id:'eg14', nome:"Reação Ofensiva",         desc:"Usa o Hatsu como reação ao ser atacado, causando efeito imediatamente",                 req:"Nível 3 — SAB 4+", pn:1 },
-    { id:'eg15', nome:"Dano/Cura Focal",         desc:"+1 grau/passo no dano/cura básico do Hatsu (base: 2d6+Atributo)",                      req:"Nível 1", pn:1 },
+    { id:'eg15', nome:"Dano/Cura Focal",         desc:"+1 grau/passo no dano/cura básico do Hatsu (base: 2d6+Atributo)",                      req:"Nível 1", pn:1, nota:"Aumenta apenas o Dano/Cura Básicos, não os dados somados por outros efeitos. Esse valor ainda pode ser aumentado com REN e Graus de Potência.\n\nComprar este efeito não aumenta diretamente a vida do constructo, apesar de aumentar o dano. Para isso, compre o efeito de novo e selecione aumentar a vida." },
     { id:'eg20', nome:"Aura tática",             desc:"Permite imbuir e aplicar EN ou GYO no Hatsu",                                           req:"Nível 6", pn:1 },
     { id:'eg16', nome:"Exército de um homem só", desc:"Alterna efeitos entre alvos marcados ou divide dano/cura entre alvos afetados",         req:"Nível 5 + efeito de Emissão ou Manipulação", pn:1 },
-    { id:'eg17', nome:"Dor pra disgrama!",       desc:"Último dano torna-se contínuo (repete/acumula). Reduz duração em 1/3 ou -5 no TR de Concentração", req:"Nível 5 — duração > 3 rodadas", pn:1 },
+    { id:'eg17', nome:"Dor pra disgrama!",       desc:"Último dano torna-se contínuo (repete/acumula). Reduz duração em 1/3 ou -5 no TR de Concentração", req:"Nível 5 — duração > 3 rodadas", pn:1, nota:"Hatsus que causam dano NÃO aplicam o dano repetidas vezes pela duração: o dano comprado é por acerto/toque. Pela duração, cada ataque individual aplica o dano. Para dano contínuo ao longo da duração é preciso justamente este efeito." },
     { id:'eg18', nome:"Experiência Comprovada",  desc:"Evolui a duração: Minutos → Horas → Dias → Semanas → Meses → Anos",                    req:"Nível 6", pn:3 },
     { id:'eg19', nome:"Visão Seletiva",          desc:"Propriedade Furtiva passiva: oculto para alvo específico ou visível só para ele",       req:"Nível 7", pn:1 },
   ],
@@ -311,7 +311,7 @@
         { id:'re_p3', peso:'pesada',  nome:"Esquece o Hatsu",              desc:"Esquece o Hatsu por 1 dia (sessão participada) após uso",            bnf:"O efeito é considerado 'Irrefutável' — sem resistência possível" },
       ],
       efeitos: [
-        { id:'re_e2',  nome:"Combinação Perigosa",     desc:"Selecione até 3 efeitos de até 3 categorias diferentes num mesmo Hatsu (observando pré-requisitos). Escolhas extras adicionam +1 efeito.", req:"Nível 1", pn:1 },
+        { id:'re_e2',  nome:"Combinação Perigosa",     desc:"Selecione até 3 efeitos de até 3 categorias diferentes num mesmo Hatsu (observando pré-requisitos). Escolhas extras adicionam +1 efeito.", req:"Nível 1", pn:1, nota:"Deve ser usado com criatividade, para de fato criar algo NOVO.\n\nEscolher o efeito só para comprar 3 efeitos com 1 P.N, ou juntar efeitos que fazem coisas parecidas para \"combinar\" e aumentar o poder, não é criar algo novo — e portanto não é este efeito." },
         { id:'re_e3',  nome:"Mente Aberta",            desc:"Escolha um dos efeitos da tabela de Memórias (Acesso Liberado, Acesso Profundo, Tribo de 3 Olhos, Grande Roteirista).",                   req:"Nível 1", pn:1 },
         { id:'re_e17', nome:"Oráculo",                 desc:"Escolha um dos efeitos da tabela de Previsões e Clarividência (Vidente, Profeta, Cego de Tebas, Joia do Tempo, Olho de Agamoto).",        req:"Nível 1", pn:1 },
         { id:'re_e16', nome:"Controle do Tempo",       desc:"Escolha um dos efeitos da tabela de Fluxo Temporal (Visões da Raven, Cronos, Senhor do Tempo, Kairós…) ou Tempo de Vida.",               req:"Nível 1", pn:1 },
@@ -722,8 +722,41 @@ window.excecoesCopiaPerfeita = function (h, char, danoDoHatsu, opcoes) {
 // ganha um (i) próprio, em vez de ficar diluída na descrição — onde o jogador não lê e
 // o código não consegue ler. O nome do campo segue o que já se usa em config.js
 // (tabelas de crítico) e nas entradas de RYU/SHU deste arquivo.
+/* Endereco de um nivel de progressao elemental no dicionario. A normalizacao precisa
+   ser a MESMA do extrator que gerou o dicionario-db.js (casa.js): tira o que esta entre
+   parenteses, tira acento e deixa so letras e numeros, sem separador. "Corrosão de
+   Proteção" no elemento acido vira "acido/corrosaodeprotecao". */
+window.enderecoProgressao = function (elId, nome) {
+    if (!elId || !nome) return '';
+    const chave = String(nome).replace(/\([^)]*\)/g, '')
+        .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '');
+    return elId + '/' + chave;
+};
+
+/* O (i) de um nivel de progressao. Devolve '' quando nao ha verbete — e o caso dos 7
+   niveis 1, que sao o proprio elemento ("Ácido", "Fogo", "Veneno") e nao um passo. */
+window.notaIconeProgressao = function (elId, nome) {
+    const end = window.enderecoProgressao(elId, nome);
+    if (!end || !window.verbeteDoItem || !window.verbeteDoItem(end)) return '';
+    return window.notaIcone({ id: end, nome: nome });
+};
+
 window.itemHatsuPorId = function (id) {
     if (!id) return null;
+    // Endereco de progressao elemental ("acido/corrosaodeprotecao"): nao mora no
+    // HATSU_DB, mora no TRANSMUTACAO_DB. Resolver aqui faz o notaIcone e o painel do
+    // (i) funcionarem sem mudanca nenhuma neles — eles so precisam do nome.
+    if (String(id).indexOf('/') > 0) {
+        const parte = String(id).split('/');
+        const el = ((window.TRANSMUTACAO_DB || {}).elemental || [])
+            .find(function (e) { return e.id === parte[0]; });
+        if (!el) return null;
+        const p = (el.progressao || []).find(function (x) {
+            return window.enderecoProgressao(el.id, x.nome) === id;
+        });
+        return p ? { id: id, nome: p.nome, desc: p.desc, nivel: p.nivel, elemento: el.nome } : null;
+    }
     const DB = window.HATSU_DB || {};
     // Os contêineres não têm todos a mesma forma: efeitos_gerais e os das categorias são
     // arrays, mas restricoes_gerais é um objeto por peso ({leves, moderadas, pesadas,
