@@ -1,6 +1,9 @@
 // Tabelas para a "Ficha do Constructo" — gerada automaticamente quando um Hatsu de
 // MATERIALIZAÇÃO/CONJURAÇÃO ou EMISSÃO compra efeitos que criam um constructo.
 // Fonte: HB-ManualdeHatsusHxH5eRPG2.0.txt, seção "Criando a ficha da Materialização" (~linha 3722).
+// Atualizado em dez/2026: as chaves rc_* (escada "Corpo Evoluído" da Conjuração) saíram
+// porque esses efeitos não existem no Livro 3.0. A escada que vale é a da Materialização:
+// Golem de Aura, Características Básicas, Forma Evoluída e Constructo Apex.
 window.CONSTRUCTO_DB = {
     TAMANHO_ORDEM: ['Minúsculo', 'Pequeno', 'Médio', 'Grande', 'Enorme', 'Colossal'],
 
@@ -30,26 +33,15 @@ window.CONSTRUCTO_DB = {
     EFEITO_PV: {
         rm_e2: 5,    // Golem de Aura
         rm_e14: 10,  // Forma Evoluída
-        rc_e2: 5,    // Corpo Evoluído 1
-        rc_e5: 10,   // Corpo Evoluído 2
-        rc_e7: 10,   // Corpo Evoluído 3
-        rc_e10: 15,  // Corpo Evoluído 4
-        rc_e13: 20,  // Forma Suprema
         em_e1: 6,    // Aura Viva (PV e dano 1d6 — usa 1d6 médio ≈ +6 de referência)
     },
     EFEITO_CA: {
         rm_e14: 2,   // Forma Evoluída
-        rc_e2: 1,    // Corpo Evoluído 1
-        rc_e5: 2,    // Corpo Evoluído 2
-        rc_e7: 2,    // Corpo Evoluído 3
-        rc_e10: 2,   // Corpo Evoluído 4
-        rc_e13: 3,   // Forma Suprema
         em_e1: 10,   // Aura Viva (CA fixa 10 — o livro diz "CA = 10"; o app tinha 12)
     },
     // Quantos "slots" de Característica de Invocação cada efeito concede ao ser comprado
     EFEITO_CARACTERISTICAS: {
         rm_e2: 1, rm_e3: 1, rm_e14: 1,
-        rc_e5: 1, rc_e7: 1, rc_e10: 2,
     },
 
     // Bônus de restrições de conjuração relevantes para PV/CA

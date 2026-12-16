@@ -228,7 +228,10 @@
         // aura em dobro pela mesma limitação. O livro tem 9 linhas; o app agora também.
         // NÃO reaproveitar os ids rc_l*/rc_m*/rc_p*: Hatsus salvos podem carregá-los e
         // são convertidos para o rm_* equivalente por ID_DEDUP_CONJURACAO (abaixo).
-        // Os EFEITOS rc_e* continuam válidos — a remoção é só das restrições.
+        // Os EFEITOS rc_e* também saíram (dez/2026): nenhum dos 13 consta do Livro 3.0 —
+        // eram da era do manual 2.0, e a escada atual é Golem de Aura → Características
+        // Básicas → Forma Evoluída → Constructo Apex. Ficha salva é limpa por
+        // migrarEfeitosAposentados (abaixo).
       ],
       efeitos: [
         // ── Nível 1 ──────────────────────────────────────────────
@@ -276,19 +279,6 @@
         { id:'rm_e24', nome:"Funções em Partes",         desc:"Permite simular, imitar ou reproduzir outras partes físicas (extras ou não) de uma criatura qualquer ou objeto/material por suas funções. Ex.: guelras para respirar embaixo d'água, asas para voar, braço que se transforma em corda. Custo de aura +10% por categoria de tamanho acima do usuário.", req:"Nível 1 + Aparências Enganam + conhecimento profundo das dimensões e propriedades (interações constantes/profundas ou algo específico como ferimento)", pn:1 },
         { id:'rm_e25', nome:"Funções Completas",         desc:"Permite simular, imitar ou reproduzir completamente funções de uma criatura qualquer ou objeto/material. Normalmente requer alteração na categoria de tamanho. Ex.: transformar-se em moto ou pequeno avião. Custo de aura +10% por categoria de tamanho acima do usuário.", req:"Nível 5 + Aparências Enganam + conhecimento profundo com interações profundas/constantes ou pontuais mas importantes (como um trauma)", pn:1 },
         { id:'rm_e26', nome:"Ben 10",                   desc:"A Materialização pode assumir os Atributos Físicos além das funções no caso de seres vivos.", req:"Nível 6 + Funções em Partes ou Funções Completas", pn:1 },
-        { id:'rc_e1',  nome:"Invocar Criatura",        desc:"Invoca uma criatura pequena de aura (PV = 5 + CON, ataque 1d6). Controla com 1 ação por rodada",                       req:"Nível 1",  pn:1 },
-        { id:'rc_e2',  nome:"Corpo Evoluído 1",        desc:"A criatura conjurada recebe +5 PV e +1 CA",                                                                              req:"Nível 1",  pn:1 },
-        { id:'rc_e3',  nome:"Propriedade Natural",     desc:"A criatura recebe uma propriedade natural (veneno, fogo, gelo, elétrico...)",                                             req:"Nível 2",  pn:1 },
-        { id:'rc_e4',  nome:"Criatura Independente",   desc:"A criatura pode se mover e agir por conta própria (movimento = SAB do usuário)",                                          req:"Nível 3",  pn:1 },
-        { id:'rc_e5',  nome:"Corpo Evoluído 2",        desc:"+10 PV, +2 CA e uma Característica de Invocação adicional",                                                              req:"Nível 4 + Corpo Evoluído 1", pn:1 },
-        { id:'rc_e6',  nome:"Escudo Vivo",             desc:"A criatura pode interromper ataques (Reação): absorve dano até seus PV",                                                 req:"Nível 4",  pn:1 },
-        { id:'rc_e7',  nome:"Corpo Evoluído 3",        desc:"+10 PV, +2 CA e Característica de Invocação adicional",                                                                  req:"Nível 6 + Corpo Evoluído 2", pn:1 },
-        { id:'rc_e8',  nome:"Ataque Autônomo",         desc:"A criatura realiza 1 Ataque por rodada usando INT do usuário",                                                            req:"Nível 6 + Criatura Independente", pn:1 },
-        { id:'rc_e9',  nome:"Metamorfose Corporal",    desc:"Conjura partes de criatura no próprio corpo (membros, asas, armadura natural — 1d8 de dano)",                            req:"Nível 7",  pn:1 },
-        { id:'rc_e10', nome:"Corpo Evoluído 4",        desc:"+15 PV, +2 CA e duas Características de Invocação adicionais",                                                           req:"Nível 8 + Corpo Evoluído 3", pn:1 },
-        { id:'rc_e11', nome:"Criatura Complexa",       desc:"Conjura criatura senciente com atributos próprios baseados em INT do usuário",                                           req:"Nível 9",  pn:1 },
-        { id:'rc_e12', nome:"Dimensão Viva",           desc:"Cria espaço dimensional ligado a uma criatura ou ser conjurado (abrigo ou armadilha)",                                  req:"Nível 10", pn:1 },
-        { id:'rc_e13', nome:"Forma Suprema",           desc:"+20 PV, +3 CA, 2 Ataques extras e Invulnerabilidade a 1 tipo de dano",                                                   req:"Nível 12 + Corpo Evoluído 4", pn:1 },
       ]
     },
 
@@ -323,7 +313,7 @@
         { id:'re_e12', nome:"Forçar Destino",          desc:"Role 1d20 e guarde o número. Substitui qualquer rolagem sua ou de inimigo (1x/dia). Escolhas extras: +usos até proficiência.",            req:"Nível 2", pn:1 },
         { id:'re_e7',  nome:"Corrupção de Aura",       desc:"Seus danos com aura pura causam dano de sanidade com limite de 1/2 nível (mín. 1) +1 de dano máximo por rodada.",                        req:"Nível 3", pn:1 },
         { id:'re_e19', nome:"Reprodução Imperfeita",   desc:"Copia permanentemente um Hatsu com penalidade de −1d6 no dano/cura OU −2 em TRs, CDs, Acertos e Efeitos. Escolhas extras: +1 Hatsu.",   req:"Nível 3 + Imitação Temporária", pn:1 },
-        { id:'re_e20', nome:"Tomar Efeito Extra",      desc:"Receba 2 efeitos gerais adicionais OU repita um efeito no mesmo nível (máx. 2 usos).",                                                    req:"Nível 3", pn:1 },
+        { id:'re_e20', nome:"Tomar Efeito Extra",      desc:"Receba 2 efeitos gerais adicionais OU repita um efeito no mesmo nível (máx. 2 usos).",                                                    req:"Nível 3", pn:1, maxUsos:2 },
         { id:'re_e8',  nome:"Destino Vinculado",       desc:"Quando sofre um efeito externo de outro Hatsu, o alvo sob efeito do seu Hatsu também sofre o mesmo efeito.",                              req:"Nível 4", pn:1 },
         { id:'re_e10', nome:"Empréstimo",              desc:"Por contrato verbal ou textual selado em Nen, empresta ou recebe emprestado 1 Hatsu. O Hatsu mantém efeitos e restrições do momento.",    req:"Nível 5", pn:1 },
         { id:'re_e11', nome:"Falsificação de Aura",    desc:"Sua aura simula outra categoria, recebendo benefícios nos princípios e técnicas de Nen. Escolhas extras: +1 categoria diferente.",        req:"Nível 5", pn:1 },
@@ -901,6 +891,37 @@ window.conflitoExaustaoAoIncluir = function (hb, novo, tipo) {
     copia[tipo].push(novo);
     const c = window.conflitoExaustao(copia);
     return c && c.bloqueia ? c : null;
+};
+
+/* Efeitos aposentados: existiam no manual 2.0 e nao existem no Livro 3.0. Ficha salva
+   que os comprou fica com id que nao resolve mais — o efeito sumiria da tela em silencio
+   e o P.N dele continuaria contado. A migracao tira os ids e as escolhas presas a eles,
+   devolvendo o P.N ao bolo do jogador. */
+window.EFEITOS_APOSENTADOS = ['rc_e1','rc_e2','rc_e3','rc_e4','rc_e5','rc_e6','rc_e7',
+                              'rc_e8','rc_e9','rc_e10','rc_e11','rc_e12','rc_e13'];
+
+window.migrarEfeitosAposentados = function (h) {
+    if (!h) return false;
+    let mudou = false;
+    ['efeitos', 'eg', 'ec'].forEach(function (campo) {
+        if (!Array.isArray(h[campo])) return;
+        const limpo = h[campo].filter(function (id) {
+            return window.EFEITOS_APOSENTADOS.indexOf(String(id).split('#')[0]) < 0;
+        });
+        if (limpo.length !== h[campo].length) { h[campo] = limpo; mudou = true; }
+    });
+    ['specialChoices', 'beneficioChoices', 'efeitoNiveis'].forEach(function (campo) {
+        const o = h[campo]; if (!o) return;
+        Object.keys(o).forEach(function (k) {
+            // A chave pode ser o id puro ("rc_e2"), uma variante ("rc_e2_sub") ou uma
+            // cópia ("rc_e2#1"); as três saem.
+            const morta = window.EFEITOS_APOSENTADOS.some(function (id) {
+                return k === id || k.indexOf(id + '_') === 0 || k.indexOf(id + '#') === 0;
+            });
+            if (morta) { delete o[k]; mudou = true; }
+        });
+    });
+    return mudou;
 };
 
 window.hatsuProibidoDanoDireto = function (h) {

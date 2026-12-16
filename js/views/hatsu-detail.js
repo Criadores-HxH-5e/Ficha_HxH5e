@@ -162,8 +162,6 @@ window.DANO_PROPRIO_MAP = {
     'ri_e11': { dado: '+ 1d8',    tipo: 'Extra',      desc: 'Golpe Reforçado' },
     'ri_e20': { dado: '+ 1d6',    tipo: 'Extra',      desc: 'Fúria Potencializada' },
     'rm_e1':  { dado: '2d6',      tipo: 'Arma/Objeto', desc: 'Forjar Objeto/Arma Conjurada' },
-    'rc_e1':  { dado: '1d6',      tipo: 'Criatura',   desc: 'Invocar Criatura' },
-    'rc_e9':  { dado: '1d8',      tipo: 'Corporal',   desc: 'Metamorfose Corporal' },
     // ── Emissão: os ids estavam DESLOCADOS ─────────────────────────────────────
     // O bloco inteiro foi escrito contra uma numeração antiga da categoria. Já tinha
     // sido limpo pela METADE: 'em_e6' e 'em_e9' saíram porque diziam "Canhão de Aura
@@ -207,8 +205,6 @@ window.DANO_PROPRIO_ESCALA = {
     'ri_e20': { tipo: 'dado',  base: '1d6' },          // Fúria Potencializada
     'ri_e3':  { tipo: 'dado',  base: '1d8', cura: true }, // Recuperação Veloz
     'rm_e1':  { tipo: 'dado',  base: '2d6' },          // Forjar Objeto/Arma
-    'rc_e1':  { tipo: 'dado',  base: '1d6' },          // Invocar Criatura
-    'rc_e9':  { tipo: 'dado',  base: '1d8' },          // Metamorfose Corporal
     'em_e20': { tipo: 'dado',  base: '2d6' },          // Disparo Potente (era 'em_e3')
     // Força Titânica é valor BRUTO, como Penetração Dolorosa e Ferida Interna.
     'ri_e27': { tipo: 'bruto', base: 5, passo: 1 },
@@ -663,8 +659,6 @@ window.grausGenericosDoHatsu = function (h) {
 // uma origem. O nome antigo vive só no armazenamento; o que o jogador lê é "origem".
 window.ORIGEM_DANO_IDS = {
     'rm_e1':  'Objeto/Arma Forjada',
-    'rc_e1':  'Criatura Invocada',
-    'rc_e11': 'Criatura Complexa',
     'ma_e1':  'Objeto Controlado (C.S.O)',
     'ma_e2':  'Criatura Controlada (C.S.C)',
     'rt_e6':  'Forma Esculpida de Aura',
