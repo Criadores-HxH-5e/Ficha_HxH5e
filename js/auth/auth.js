@@ -23,11 +23,44 @@ function writeTorreSession(user, roles) {
     }
 }
 
+// ── A tela de autorização do Discord ────────────────────────────────────────
+// A URL era `https://discord.com/API/oauth2/authorize`. O caminho /api/ é o da
+// API REST, e o Cloudflare do Discord trata esse caminho como tráfego de bot:
+// navegador batendo em /api/ apanha regra de WAF e leva 403 com o corpo
+//     {"message": "internal network error", "code": 40333}
+// Como o navegador estava NAVEGANDO (não fazendo fetch), esse JSON aparecia
+// cru na tela, em discord.com, no lugar da tela de "Autorizar". E, por ser
+// decisão de borda, dependia do IP: quem entrava por 4G (IP compartilhado de
+// operadora) apanhava, quem entrava pelo wi-fi de casa passava. Era por isso
+// que o erro pegava um apoiador e não os outros.
+// A URL que o Discord documenta para MANDAR O NAVEGADOR é sem /api/ — o
+// prefixo /api/oauth2/ só existe para token e revoke, que são fetch de verdade.
+const DISCORD_AUTORIZAR = 'https://discord.com/oauth2/authorize';
+
 function loginDiscord() {
     const scope = 'identify guilds.members.read';
-    const url = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CONFIG.clientId}&redirect_uri=${encodeURIComponent(DISCORD_CONFIG.redirectUri)}&response_type=token&scope=${encodeURIComponent(scope)}`;
+    const url = `${DISCORD_AUTORIZAR}?client_id=${DISCORD_CONFIG.clientId}&redirect_uri=${encodeURIComponent(DISCORD_CONFIG.redirectUri)}&response_type=token&scope=${encodeURIComponent(scope)}`;
     window.location.href = url;
 }
+
+// ── O mesmo bloqueio, agora nas chamadas de API ─────────────────────────────
+// /users/@me e /users/@me/guilds/.../member são API de verdade e seguem em
+// /api/. Mas o mesmo Cloudflare pode barrar o IP do jogador e devolver 403 com
+// o código 40333. Antes, esse 403 caía nos ramos de "não autorizado": o app
+// dizia "Você não é membro do servidor oficial" para quem É membro, e deslogava.
+// Agora a resposta é lida antes de acusar o jogador.
+async function erroDeRede(res) {
+    if (res.status !== 403) return false;
+    try { const j = await res.clone().json(); return j && j.code === 40333; } catch (e) { return false; }
+}
+const AVISO_CLOUDFLARE =
+    'O Discord bloqueou o acesso a partir da sua conexão (erro 40333 — bloqueio do '
+  + 'Cloudflare, não é falha do app nem da sua conta).\n\n'
+  + 'O que costuma resolver:\n'
+  + '• trocar de rede — sair do 4G e usar o wi-fi, ou o contrário;\n'
+  + '• desligar VPN, proxy ou DNS privado, se estiver usando;\n'
+  + '• abrir em outro navegador ou numa aba anônima;\n'
+  + '• entrar pelo app do Discord uma vez e tentar de novo.';
 
 function logoutDiscord() {
     localStorage.removeItem('discord_access_token');
@@ -201,6 +234,9 @@ async function checkDiscordAuth() {
             headers: { Authorization: `Bearer ${accessToken}` }
         });
 
+        // 403/40333 não é token inválido: é a conexão do jogador barrada.
+        // Deslogar aqui apagaria um token que está bom.
+        if (await erroDeRede(userRes)) { alert(AVISO_CLOUDFLARE); state.view = 'LOGIN'; render(); return; }
         if (!userRes.ok) throw new Error('Invalid Token');
         const user = await userRes.json();
         state.user = user;
@@ -227,6 +263,9 @@ async function checkDiscordAuth() {
         const memberRes = await fetch(`https://discord.com/api/users/@me/guilds/${DISCORD_CONFIG.guildId}/member`, {
             headers: { Authorization: `Bearer ${accessToken}` }
         });
+
+        // Mesmo caso: sem isto, quem É membro ouvia que não era.
+        if (await erroDeRede(memberRes)) { alert(AVISO_CLOUDFLARE); state.view = 'LOGIN'; render(); return; }
 
         if (memberRes.ok) {
             const member = await memberRes.json();
