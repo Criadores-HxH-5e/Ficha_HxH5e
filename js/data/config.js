@@ -49,7 +49,7 @@ const ITEM_DB = {
     armas: {
         simples_corpo_a_corpo: [
             { nome: "Adaga", custo: 10, dano: "1d4", tipo_dano: "Corte", peso: 0.5, tags: ["Acuidade", "Arremesso (6m/18m)"], detalhe: "Lâmina versátil para combate ou arremesso." },
-            { nome: "Azagaia", custo: 25, dano: "1d6", tipo_dano: "Perfuração", peso: 1.0, tags: ["Arremesso (6m/18m)", "Perfuração"], detalhe: "Uma lança curta projetada para ser lançada." },
+            { nome: "Azagaia", custo: 25, dano: "1d6", tipo_dano: "Perfuração", peso: 1.0, tags: ["Arremesso (6m/18m)"], detalhe: "Uma lança curta projetada para ser lançada." },
             { nome: "Cajado / Bastão", custo: 5, dano: "1d6", tipo_dano: "Impacto", peso: 1.0, tags: ["Versátil (1d8)", "Finta"], detalhe: "Pode ser usado com uma ou duas mãos." },
             { nome: "Clava Grande", custo: 150, dano: "1d8", tipo_dano: "Impacto", peso: 2.0, tags: ["Pesada", "Duas Mãos"], detalhe: "Uma arma bruta que exige força e ambas as mãos." },
             { nome: "Foice Curta", custo: 30, dano: "1d4", tipo_dano: "Corte", peso: 1.0, tags: ["Leve", "Mortal x3"], detalhe: "Eficiente em causar cortes profundos e críticos." },
@@ -61,7 +61,7 @@ const ITEM_DB = {
         ],
         simples_distancia: [
             { nome: "Agulha Senbon (1)", custo: 30, dano: "1d4", tipo_dano: "Perfuração", peso: 0.1, tags: ["Arremesso (9m/18m)", "Ataque Múltiplo", "Munição"], detalhe: "Pequenos projéteis precisos e leves." },
-            { nome: "Arco Curto", custo: 60, dano: "1d6", tipo_dano: "Perfuração", peso: 1.0, tags: ["Munição (6m/18m)", "Perfuração", "Duas Mãos"], detalhe: "Arco compacto para disparos rápidos." },
+            { nome: "Arco Curto", custo: 60, dano: "1d6", tipo_dano: "Perfuração", peso: 1.0, tags: ["Munição (6m/18m)", "Duas Mãos"], detalhe: "Arco compacto para disparos rápidos." },
             { nome: "Corrente Pesada", custo: 60, dano: "1d8", tipo_dano: "Impacto", peso: 1.0, tags: ["Alcance (3m)", "Agarrar", "Tropeçar", "Duas Mãos", "Pesada"], detalhe: "Utilizada para controle de área e imobilização." },
             { nome: "Dardo / Zarabatana", custo: 20, dano: "1d4", tipo_dano: "Perfuração", peso: 0.5, tags: ["Arremesso (6m/12m)", "Duas Mãos", "Munição"], detalhe: "Armas silenciosas para aplicação de toxinas." },
             { nome: "Funda / Estilingue", custo: 20, dano: "1d4", tipo_dano: "Impacto", peso: 0.3, tags: ["Arremesso (6m/18m)", "Duas Mãos", "Munição"], detalhe: "Usa pedras ou esferas como munição." },
@@ -83,7 +83,7 @@ const ITEM_DB = {
             { nome: "Foice", custo: 350, dano: "2d4", tipo_dano: "Corte", peso: 1.0, tags: ["Alcance", "Duas Mãos", "Mortal x3", "Pesada"] },
             { nome: "Florete/Rapieira", custo: 180, dano: "1d8", tipo_dano: "Perfuração", peso: 1.0, tags: ["Acuidade"] },
             { nome: "Garra de Ferro", custo: 180, dano: "1d6", tipo_dano: "Corte", peso: 1.0, tags: ["Acuidade", "Crítico"] },
-            { nome: "Glaive", custo: 280, dano: "1d10", tipo_dano: "Corte", peso: 1.5, tags: ["Alcance", "Duas mãos", "Pesada"] },
+            { nome: "Glaive", custo: 280, dano: "1d10", tipo_dano: "Corte", peso: 1.5, tags: ["Alcance", "Duas Mãos", "Pesada"] },
             { nome: "Jitte", custo: 120, dano: "1d6", tipo_dano: "Perfuração", peso: 1.0, tags: ["Bloqueio", "Leve"] },
             { nome: "Lança de Montaria", custo: 500, dano: "1d12", tipo_dano: "Perfuração", peso: 1.5, tags: ["Alcance", "Especial (estocada)", "Duas Mãos", "Pesada"] },
             { nome: "Linha de Batalha", custo: 5, dano: "1d4", tipo_dano: "Corte", peso: 0.1, tags: ["Alcance", "Agarrar", "Tropeçar", "Duas Mãos"] },
@@ -108,7 +108,7 @@ const ITEM_DB = {
             { nome: "Monster Chakram", custo: 250, dano: "1d10", tipo_dano: "Corte", peso: 2.0, tags: ["Arremesso (6m/18m)", "Retorno", "Duas Mãos"], detalhe: "Versão massiva do chakram para danos elevados." }
         ],
         cientificas_simples: [
-            { nome: "Bola de gude explosiva (5)", custo: 300, dano: "2d4 cada", tipo_dano: "Explosivo", peso: 0.5, tags: ["Arremesso (12m)", "Ataques Múltiplos", "Explosiva"], detalhe: "Explode ao tocar em qualquer superfície depois de lançada." },
+            { nome: "Bola de gude explosiva (5)", custo: 300, dano: "2d4 cada", tipo_dano: "Explosivo", peso: 0.5, tags: ["Arremesso (12m)", "Ataque Múltiplo"], detalhe: "Explode ao tocar em qualquer superfície depois de lançada." },
             { nome: "Mosquete", custo: 3000, dano: "1d12", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Duas Mãos", "Munição (32m/96m)", "Recarregar"], area: "12m Linha", detalhe: "Arma de fogo longa de cano liso. Requer munição de cartucho." },
             { nome: "Motosserra", custo: 5000, dano: "2d6", tipo_dano: "Corte", peso: 2.0, tags: ["Mortal x3", "Pesada"], teste_resistencia: "TR CON CD 15", condicao: "Sangramento Leve (2d4)", detalhe: "Ferramenta motorizada adaptada para combate. Requer combustível." },
             { nome: "Pistola", custo: 2000, dano: "1d10", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Munição (18m/32m)"], area: "Linha", detalhe: "Arma de fogo padrão para defesa pessoal." },
@@ -116,19 +116,19 @@ const ITEM_DB = {
             { nome: "Tazer (3 Cargas)", custo: 1000, dano: "0", tipo_dano: "Elétrico", peso: 0.5, tags: ["Ataque Múltiplo", "Persistência"], teste_resistencia: "TR CON CD 12", condicao: "Atordoado", detalhe: "Dispositivo de imobilização por choque elétrico." }
         ],
         cientificas_complexas: [
-            { nome: "Dinamite (1 banana)", custo: 1000, dano: "2d8 + 8", tipo_dano: "Explosivo", peso: 1.0, tags: ["Arma de Cerco", "Explosivo", "Detonador"], teste_resistencia: "TR DES CD 17", area: "4,5m Raio", detalhe: "Dano dobrado em estruturas." },
+            { nome: "Dinamite (1 banana)", custo: 1000, dano: "2d8 + 8", tipo_dano: "Explosivo", peso: 1.0, tags: ["Arma de Cerco", "Detonador"], teste_resistencia: "TR DES CD 17", area: "4,5m Raio", detalhe: "Dano dobrado em estruturas." },
             { nome: "Espingarda", custo: 10000, dano: "4d6", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Duas Mãos", "Munição (6m/18m)", "Recarregar"], area: "12m Linha", detalhe: "Arma de cano longo com alto poder de parada." },
             { nome: "Dispositivo de PEM (3 usos)", custo: 500, dano: "1d6", tipo_dano: "Eletromagnético", peso: 0.5, tags: ["Detonador"], area: "6m Raio", detalhe: "Pulso Eletromagnético para desfazer equipamentos eletrônicos." },
             { nome: "Fuzil de Assalto", custo: 185000, dano: "2d10", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Crítico", "Duas Mãos", "Rajada: 10", "Munição"], teste_resistencia: "TR CON CD 15", area: "9m Cone", condicao: "Sangramento", detalhe: "Permite disparos em área gastando 10 unidades de munição." },
-            { nome: "Granada Comum", custo: 500, dano: "2d6 + 5", tipo_dano: "Explosivo", peso: 0.5, tags: ["Arremesso (12m)", "Explosivo"], teste_resistencia: "TR DES CD 15", area: "3m Raio", condicao: "Caído", detalhe: "Explode ao tocar em superfícies." },
+            { nome: "Granada Comum", custo: 500, dano: "2d6 + 5", tipo_dano: "Explosivo", peso: 0.5, tags: ["Arremesso (12m)"], teste_resistencia: "TR DES CD 15", area: "3m Raio", condicao: "Caído", detalhe: "Explode ao tocar em superfícies." },
             { nome: "Granada Gás Lacrimogêneo", custo: 400, dano: "1d4", tipo_dano: "Químico", peso: 0.5, tags: ["Arremesso (12m)", "Dispersão", "Leve"], teste_resistencia: "TR CON CD 12", area: "9m Raio", condicao: "Cego e Envenenado", detalhe: "Cria nuvem de gás que persiste." },
-            { nome: "Granada de Fumaça", custo: 150, dano: "0", tipo_dano: "-", peso: 0.5, tags: ["Arremesso (9m/18m)", "Cobertura", "Leve"], area: "4,5m Raio", condicao: "Cego", detalhe: "Gera cobertura pesada." },
+            { nome: "Granada de Fumaça", custo: 150, dano: "0", tipo_dano: "Sem dano", peso: 0.5, tags: ["Arremesso (9m/18m)", "Cobertura", "Leve"], area: "4,5m Raio", condicao: "Cego", detalhe: "Gera cobertura pesada." },
             { nome: "Granada de Luz/Som", custo: 200, dano: "0", tipo_dano: "Sensorial", peso: 0.5, tags: ["Arremesso (9m/18m)", "Persistência"], teste_resistencia: "TR CON CD 18", area: "3m Raio", condicao: "Cego ou Surdo", detalhe: "Atordoante." },
             { nome: "Lança Chamas", custo: 20000, dano: "3d6", tipo_dano: "Fogo", peso: 2.0, tags: ["Duas Mãos", "Dispersão", "Munição", "Pesada"], teste_resistencia: "TR CON CD 15", area: "4,5m Cone", condicao: "Queimado", detalhe: "Projeta fogo em cone." },
             { nome: "Molotov", custo: 100, dano: "1d6", tipo_dano: "Fogo", peso: 0.2, tags: ["Arremesso (18m)"], area: "3m Raio", condicao: "Queimado", detalhe: "Artefato incendiário simples." }
         ],
         cientificas_especiais: [
-            { nome: "Bazuca (6 munições)", custo: 250000, dano: "2d10 + 15", tipo_dano: "Explosivo", peso: 4.0, tags: ["Arma de Cerco", "Duas Mãos", "Explosivo", "Munição", "Pesada", "Recarregar"], teste_resistencia: "TR DES CD 25", area: "4,5m Raio", condicao: "Atordoado, Caído", detalhe: "Armamento pesado capaz de destruir estruturas." },
+            { nome: "Bazuca (6 munições)", custo: 250000, dano: "2d10 + 15", tipo_dano: "Explosivo", peso: 4.0, tags: ["Arma de Cerco", "Duas Mãos", "Munição", "Pesada", "Recarregar"], teste_resistencia: "TR DES CD 25", area: "4,5m Raio", condicao: "Atordoado, Caído", detalhe: "Armamento pesado capaz de destruir estruturas." },
             { nome: "Fuzil de Precisão", custo: 200000, dano: "2d10", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Crítico", "Distância Mínima 15m", "Duas Mãos", "Mortal x4", "Munição", "Recarregar"], area: "200m Linha", condicao: "Sangramento Médio", detalhe: "Arma de altíssimo alcance e precisão para snipers." },
             { nome: "Metralhadora", custo: 200000, dano: "2d12", tipo_dano: "Balístico", peso: 1.0, tags: ["Balística", "Duas Mãos", "Especial (Rajada: 15)", "Mortal x3", "Munição"], teste_resistencia: "TR CON CD 15", area: "12m Cone", condicao: "Sangramento Médio", detalhe: "Arma de disparo rápido." }
         ],
@@ -2099,11 +2099,29 @@ const _modCA = val => val ? Math.floor((val - 10) / 2) : 0;
 // porque a regra de meio dano na CA exata precisa reconhecer 'Perfuração'.
 window.TIPOS_DANO_ITEM = ['Corte', 'Impacto', 'Perfuração', 'Balístico', 'Explosivo',
                           'Químico', 'Fogo', 'Elétrico', 'Eletromagnético', 'Sensorial', 'Sem dano'];
+// O livro descreve cada arma por QUATRO informações (seção "Propriedades das armas e
+// equipamentos"): o dano e seu tipo (o que fere), o crítico (margem/multiplicador), as
+// PROPRIEDADES (como a arma é usada) e os EFEITOS DE GOLPE (o que o golpe faz além do
+// dano). As duas últimas são listas fechadas e diferentes — por isso são duas constantes
+// aqui, e não um saco só. 'Finta' estava entre as propriedades e é Efeito de Golpe.
 // Das propriedades, só 'Arremesso' move conta hoje (ryuAlcancaArma decide se o RYU
-// alcança com arma arremessada). As outras entram com a grafia exata do ITEM_DB, para
-// a etiqueta sair igual à da loja e para já casarem quando passarem a mover conta.
-window.PROPRIEDADES_ITEM = ['Arremesso (6m/18m)', 'Leve', 'Pesada', 'Duas Mãos',
-                            'Acuidade', 'Finta', 'Bloqueio', 'Munição'];
+// alcança com arma arremessada, testando por PREFIXO). As outras entram com a grafia
+// exata do livro, para a etiqueta sair igual à da loja e para já casarem quando
+// passarem a mover conta.
+// 'Distância' fica de fora: no livro ela não é etiqueta própria, é o que aparece entre
+// parênteses depois de Arremesso ou Munição.
+window.PROPRIEDADES_ITEM = ['Acuidade', 'Alcance', 'Arremesso (6m/18m)', 'Ataque Múltiplo',
+                            'Bloqueio', 'Duas Mãos', 'Leve', 'Munição', 'Pesada',
+                            'Recarregar', 'Retorno', 'Versátil'];
+// Efeitos de Golpe do livro. 'Finta' e 'Oculto' são a MESMA regra: Finta para arma à
+// vista, Oculto para arma escondida — por isso os dois estão aqui.
+window.EFEITOS_GOLPE_ITEM = ['Agarrar/Prender', 'Arma de Cerco', 'Derrubar', 'Desarmar',
+                             'Estocada', 'Finta', 'Oculto', 'Penetrante', 'Repulsão'];
+// As duas listas juntas: é o que o modal do item próprio trata como etiqueta "fixa"
+// (botão marcável) em vez de jogar no campo de texto livre.
+window.etiquetasFixasItem = function () {
+    return (window.PROPRIEDADES_ITEM || []).concat(window.EFEITOS_GOLPE_ITEM || []);
+};
 
 // Escape de texto digitado pelo jogador. Mora aqui porque o sheet.js não tem um
 // escapeHtml próprio, e o nome/detalhe do item customizado vai para dentro de HTML.
