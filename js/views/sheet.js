@@ -5264,7 +5264,7 @@
         window._abrirItemProprio = function (idx) {
             const it = (state.currentChar.inventory || [])[idx];
             if (!it) return;
-            const fixas = window.PROPRIEDADES_ITEM || [];
+            const fixas = window.etiquetasFixasItem ? window.etiquetasFixasItem() : (window.PROPRIEDADES_ITEM || []);
             const tags = Array.isArray(it.tags) ? it.tags : [];
             state.itemProprio = {
                 idx: idx, name: it.name || '', dano: it.dano || '', tipo_dano: it.tipo_dano || '',
@@ -5295,13 +5295,19 @@
             const tipos = (window.TIPOS_DANO_ITEM || []).map(function (t) {
                 return '<option value="' + _e(t) + '"' + (m.tipo_dano === t ? ' selected' : '') + '>' + _e(t) + '</option>';
             }).join('');
-            const chips = (window.PROPRIEDADES_ITEM || []).map(function (t) {
-                const on = m.tags.indexOf(t) >= 0;
-                return '<button onclick="window._toggleTagItemProprio(\'' + t.replace(/'/g, "\\\'") + '\')"'
-                    + ' style="font-size:8px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;'
-                    + 'background:' + (on ? tc + '22' : '#0a0f1a') + ';border:1px solid ' + (on ? tc + '88' : '#1f2937') + ';'
-                    + 'color:' + (on ? tc : '#6b7280') + '">' + (on ? '✓ ' : '') + _e(t) + '</button>';
-            }).join('');
+            // Duas fileiras, porque o livro tem duas listas: Propriedades (como a arma é
+            // usada) e Efeitos de Golpe (o que o golpe faz além do dano).
+            const fileira = function (lista) {
+                return (lista || []).map(function (t) {
+                    const on = m.tags.indexOf(t) >= 0;
+                    return '<button onclick="window._toggleTagItemProprio(\'' + t.replace(/'/g, "\\\'") + '\')"'
+                        + ' style="font-size:8px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;'
+                        + 'background:' + (on ? tc + '22' : '#0a0f1a') + ';border:1px solid ' + (on ? tc + '88' : '#1f2937') + ';'
+                        + 'color:' + (on ? tc : '#6b7280') + '">' + (on ? '✓ ' : '') + _e(t) + '</button>';
+                }).join('');
+            };
+            const chips = fileira(window.PROPRIEDADES_ITEM);
+            const chipsEfeitos = fileira(window.EFEITOS_GOLPE_ITEM);
             const editando = m.idx >= 0;
             return '<div onclick="window._fecharItemProprio()" style="position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px">'
               + '<div onclick="event.stopPropagation()" style="background:#111827;border:2px solid ' + tc + '55;border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto">'
@@ -5327,8 +5333,10 @@
               +     campo('ip-ca', 'CA', m.ca, 'opcional')
               +   '</div>'
               +   '<div>'
-              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Propriedades</div>'
-              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' + chips + '</div>'
+              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Propriedades <span style="font-weight:700;text-transform:none;letter-spacing:0;color:#4b5563">· como a arma é usada</span></div>'
+              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' + chips + '</div>'
+              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Efeitos de Golpe <span style="font-weight:700;text-transform:none;letter-spacing:0;color:#4b5563">· o que o golpe faz além do dano</span></div>'
+              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' + chipsEfeitos + '</div>'
               +     '<input id="ip-livre" type="text" value="' + _e(m.livre) + '" placeholder="Outras, separadas por vírgula"'
               +       ' style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:11px;color:#e5e7eb;outline:none">'
               +   '</div>'
@@ -5339,7 +5347,8 @@
               +   '</div>'
               +   '<div style="font-size:9px;color:#6b7280;line-height:1.5;background:#0a0f1a;border-left:2px solid ' + tc + '66;border-radius:0 8px 8px 0;padding:7px 9px">'
               +     'Todos os campos são opcionais. <b style="color:#9ca3af">Com o Dano preenchido</b>, o item aparece na seção de Ataques da página inicial e rola como arma. '
-              +     'De todas as propriedades, só <b style="color:#9ca3af">Arremesso</b> move conta hoje (o RYU usa para saber se alcança); as outras são a mesma etiqueta que a loja mostra.'
+              +     'De todas as etiquetas, só <b style="color:#9ca3af">Arremesso</b> move conta hoje (o RYU usa para saber se alcança); as outras são a mesma etiqueta que a loja mostra. '
+              +     'A <b style="color:#9ca3af">distância</b> não é etiqueta: vai entre parênteses depois de Arremesso ou Munição.'
               +   '</div>'
               +   '<div style="display:flex;gap:8px;margin-top:3px">'
               +     '<button onclick="window._fecharItemProprio()" style="flex:1;padding:9px;border-radius:9px;background:#1f2937;border:1px solid #374151;color:#9ca3af;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer">Cancelar</button>'
