@@ -153,7 +153,7 @@
         { id:'ri_e22', nome:"Equiparação",             desc:"Equipara um atributo escolhido ao do alvo engajado pela duração",           req:"Nível 7 — INT ou SAB 3+ ou 3 restrições pesadas", pn:1 },
         { id:'ri_e23', nome:"Vigor Contínuo",          desc:"Reduz 1 grau de Exaustão em combate e adiciona 2 Reações",                  req:"Nível 7",  pn:1, nota:"Não é possível pegar uma restrição que cause Exaustão e anulá-la com este efeito. É possível, porém, usá-lo para se beneficiar APENAS do ganho de reações, se quiser: nesse caso a redução de Exaustão não se aplica." },
         { id:'ri_e24', nome:"Carga de Energia",        desc:"Armazena energia e dobra dano do próximo ataque (1x por combate)",          req:"Nível 8",  pn:1 },
-        { id:'ri_e25', nome:"Corpo de Aço",            desc:"10 RD contra Explosivo, Balístico ou Mortal (escolha um)",                  req:"Nível 8",  pn:1 },
+        { id:'ri_e25', nome:"Corpo de Aço",            desc:"10 RD contra Explosão, Balístico ou dano crítico (escolha um; a cada nova compra, some outro tipo)", req:"Nível 8",  pn:1 },
         { id:'ri_e26', nome:"Vitalidade Extra",        desc:"Recupera 1d6+CON PV ao cair abaixo de 50% da vida (1x por combate)",        req:"Nível 8",  pn:1 },
         { id:'ri_e27', nome:"Força Titânica",          desc:"Ataques físicos recebem +5 de dano",                                        req:"Nível 9",  pn:1 },
         { id:'ri_e28', nome:"Trabalho em Equipe/Simbiose",      desc:"Trabalho em Equipe: usa aura de aliados (10%) para AMPLIAR dano/cura ou REDUZIR TRs e danos de inimigos em 1 Grau de Potência. Simbiose: concede a um objeto ou criatura até 2 pontos de atributo, Reações ou 5% de aura", req:"Nível 9", pn:1 },
@@ -267,7 +267,7 @@
         // ── Nível 7 ──────────────────────────────────────────────
         { id:'rm_e17', nome:"Proativo",                  desc:"A Materialização pode realizar um ataque a mais no turno, consumindo reações do usuário.", req:"Nível 7", pn:1 },
         // ── Nível 8 ──────────────────────────────────────────────
-        { id:'rm_e18', nome:"Encantamento Especializado", desc:"Escolhe uma das propriedades: Desarmar, Mortal ×3, Oculto/Finta.", req:"Nível 8", pn:1 },
+        { id:'rm_e18', nome:"Encantamento Especializado", desc:"Escolhe uma das propriedades: Desarmar, Crítico 20/x3, Oculto/Finta.", req:"Nível 8", pn:1 },
         { id:'rm_e19', nome:"Fusão ou Divisão de Constructos", desc:"Ao fundir duas criaturas materializadas: +10 PV, unindo suas habilidades e +1 grau/passo em acerto ou dano. Ao dividir: -10 PV, -5 CA e -1 grau/passo em acerto ou dano.", req:"Nível 8 + Forjar Objeto, Arma ou Equipamento Conjurada(o) ou Golem de Aura", pn:1 },
         // ── Nível 11 ─────────────────────────────────────────────
         { id:'rm_e20', nome:"Constructo Apex",           desc:"Sua criatura ganha +1 Ação Principal e um efeito de outra categoria (respeitando a tabela de acesso).", req:"Nível 11", pn:1 },
@@ -393,7 +393,7 @@
         { id:'em_e8',  nome:"Stalker",                desc:"Marca alvo e localiza-o por 1h ou 100m ou +1 para encontrar/acertar (máx. +3)",           req:"Nível 2", pn:1 },
         { id:'em_e9',  nome:"Troca Estratégica",      desc:"Gasta 1 reação para trocar de lugar com constructo de aura ou ALVO marcado. Já embute o gasto da reação: não exige Reação Ofensiva/Defensiva", req:"Nível 2 — Aura Viva ou Plano Avançado", pn:1 },
         { id:'em_e10', nome:"Reformar Constructo",    desc:"Divide constructo em duas entidades menores ou reconstrói um destruído (metade dos PVs)", req:"Nível 3", pn:1 },
-        { id:'em_e11', nome:"Unificação de Constructos", desc:"Dois ou mais constructos se fundem em um único ser maior até o fim do combate (soma PVs ou DANO). Se forem só de Emissão, o dano ganha a propriedade Mortal", req:"Nível 3 — Aura Viva", pn:1 },
+        { id:'em_e11', nome:"Unificação de Constructos", desc:"Dois ou mais constructos se fundem em um único ser maior até o fim do combate (soma PVs ou DANO). Em novas escolhas: +5 PV ou +1 CA", req:"Nível 3 — Aura Viva", pn:1 },
         { id:'em_e12', nome:"Ancoragem",              desc:"Não pode ser movido por meios físicos. Também prende objeto no espaço (como flutuando)",  req:"Nível 4", pn:1 },
         { id:'em_e13', nome:"Lugar Marcado",          desc:"Aplica Ren em local/alvo (5%), marcando para teletransporte independente da distância",   req:"Nível 4", pn:1 },
         { id:'em_e14', nome:"Expansão de Domínio",    desc:"Adiciona ÁREA em cone, círculo, cilindro ou linha: a) 6m (4 Grau/Passo) quando o Hatsu não possui alcance além de toque, partindo de si ou de uma marca; ou b) 3m (2 Grau/Passo) quando já possui alcance", req:"Nível 5", pn:1 },
@@ -897,6 +897,23 @@ window.conflitoExaustaoAoIncluir = function (hb, novo, tipo) {
    que os comprou fica com id que nao resolve mais — o efeito sumiria da tela em silencio
    e o P.N dele continuaria contado. A migracao tira os ids e as escolhas presas a eles,
    devolvendo o P.N ao bolo do jogador. */
+// ── Corpo de Aço: a escolha gravada usava os nomes antigos ───────────────────
+// O efeito guarda o tipo escolhido em specialChoices (ri_e25, ri_e25#1, …). As
+// opções eram 'Explosivo', 'Balístico' e 'Mortal'; o livro (linha 8767) escreve
+// 'Explosão, Balístico ou dano crítico'. Sem esta migração, a escolha antiga
+// deixaria de casar com a lista e o jogador perderia a RD que comprou.
+window.ESCOLHAS_CORPO_DE_ACO = { 'Explosivo': 'Explosão', 'Mortal': 'dano crítico' };
+window.migrarEscolhaCorpoDeAco = function (h) {
+    if (!h || !h.specialChoices) return false;
+    let mudou = false;
+    Object.keys(h.specialChoices).forEach(function (k) {
+        if (k !== 'ri_e25' && k.indexOf('ri_e25#') !== 0) return;
+        const novo = window.ESCOLHAS_CORPO_DE_ACO[h.specialChoices[k]];
+        if (novo) { h.specialChoices[k] = novo; mudou = true; }
+    });
+    return mudou;
+};
+
 window.EFEITOS_APOSENTADOS = ['rc_e1','rc_e2','rc_e3','rc_e4','rc_e5','rc_e6','rc_e7',
                               'rc_e8','rc_e9','rc_e10','rc_e11','rc_e12','rc_e13'];
 

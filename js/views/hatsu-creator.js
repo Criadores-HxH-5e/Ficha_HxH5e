@@ -1518,7 +1518,7 @@ function renderHatsuCreator(container) {
                     // que monta a fonte de Redução de Dano com a condição certa.
                     ri_e25: { icone: '🛡', titulo: 'Contra qual tipo de dano?',
                         nota: 'Concede 10 de RD contra o tipo escolhido.',
-                        opcoes: ['Explosivo', 'Balístico', 'Mortal'] },
+                        opcoes: ['Explosão', 'Balístico', 'dano crítico'] },
                     // O nome do efeito no livro é "Socos e Chutes: a) Perfurante b) Atordoante".
                     ri_e14: { icone: '👊', titulo: 'Socos e Chutes',
                         nota: 'Perfurante: golpes com os punhos ganham a propriedade. Atordoante: aplica Atordoado ao tirar 18+ no acerto.',

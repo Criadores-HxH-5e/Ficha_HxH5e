@@ -148,6 +148,7 @@ function loadCharacters() {
                 if (window.migrarEscolhasElementais(h)) mudou = true;
                 if (window.migrarBeneficioForaDeFaixa && window.migrarBeneficioForaDeFaixa(h)) mudou = true;
                 if (window.migrarEfeitosAposentados && window.migrarEfeitosAposentados(h)) mudou = true;
+                if (window.migrarEscolhaCorpoDeAco && window.migrarEscolhaCorpoDeAco(h)) mudou = true;
             });
             if (mudou) saveCharacter(c);
         });

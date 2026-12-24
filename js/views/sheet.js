@@ -5308,6 +5308,9 @@
             };
             const chips = fileira(window.PROPRIEDADES_ITEM);
             const chipsEfeitos = fileira(window.EFEITOS_GOLPE_ITEM);
+            const chipsArea = fileira(window.AREA_DISPARO_ITEM);
+            // A linha do livro sobre o tipo escolhido, logo abaixo do seletor.
+            const verbeteTipo = (window.verbeteTipoDano && m.tipo_dano) ? window.verbeteTipoDano(m.tipo_dano) : '';
             const editando = m.idx >= 0;
             return '<div onclick="window._fecharItemProprio()" style="position:fixed;inset:0;background:#000000dd;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px">'
               + '<div onclick="event.stopPropagation()" style="background:#111827;border:2px solid ' + tc + '55;border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto">'
@@ -5327,6 +5330,9 @@
               +       '</select>'
               +     '</div>'
               +   '</div>'
+              +   (verbeteTipo
+                    ? '<div style="font-size:9px;color:#9ca3af;line-height:1.5;background:#0a0f1a;border-left:2px solid ' + tc + '44;border-radius:0 8px 8px 0;padding:6px 9px;margin-top:-3px">' + _e(verbeteTipo) + '</div>'
+                    : '')
               +   '<div style="display:flex;gap:8px">'
               +     campo('ip-peso', 'Peso (kg)', m.peso, '0.1', 'number')
               +     campo('ip-custo', 'Valor', m.custo, '0', 'number')
@@ -5336,7 +5342,9 @@
               +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Propriedades <span style="font-weight:700;text-transform:none;letter-spacing:0;color:#4b5563">· como a arma é usada</span></div>'
               +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' + chips + '</div>'
               +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Efeitos de Golpe <span style="font-weight:700;text-transform:none;letter-spacing:0;color:#4b5563">· o que o golpe faz além do dano</span></div>'
-              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' + chipsEfeitos + '</div>'
+              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' + chipsEfeitos + '</div>'
+              +     '<div style="font-size:7px;font-weight:900;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Área e Disparo <span style="font-weight:700;text-transform:none;letter-spacing:0;color:#4b5563">· armas científicas e explosivas</span></div>'
+              +     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' + chipsArea + '</div>'
               +     '<input id="ip-livre" type="text" value="' + _e(m.livre) + '" placeholder="Outras, separadas por vírgula"'
               +       ' style="width:100%;background:#0a0f1a;border:1px solid #1f2937;border-radius:8px;padding:7px 9px;font-size:11px;color:#e5e7eb;outline:none">'
               +   '</div>'
